@@ -1,1 +1,5 @@
-Switching between expenses now saves edits to the right one. Offline drafts stay in the group after a link reset. Changing a snapshot’s expiry preserves its expenses. Expired links clear the old view, and shared monthly totals use the same time zone as the group. Recurring expenses respect location settings. Also fixed group sponsorship changes, App Store grace periods and PayPal cancellation during account deletion.
+• Editing the next expense won’t change the last one. Offline drafts stay in your group when you reset its link.
+• Changing a snapshot’s end date keeps its expenses. Expired links stop showing old entries.
+• Month-end totals match in the group and its shared view. Recurring expenses leave out places when you turn them off.
+• Changing sponsors keeps other groups covered. Paid features stay on during Apple’s grace period.
+• We check that PayPal billing has stopped before deleting your account.
