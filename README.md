@@ -185,7 +185,10 @@ See the [CI workflow](.github/workflows/ci.yml).
   have the corresponding payment provider and products configured.
   For flavored payment UI tests, also set
   `--dart-define=BALNANA_TEST_EXTERNAL_PAYMENTS=true` or `false` to specify
-  the expected policy independently; see the CI matrix.
+  the expected policy independently. Before a store release, run
+  `flutter test --flavor play --dart-define=BALNANA_EXTERNAL_PAYMENTS=true
+  --dart-define=BALNANA_TEST_EXTERNAL_PAYMENTS=false --plain-name "external
+  payment links match the expected build policy" test/plan_test.dart`.
 - After editing `api/openapi.yaml`, run `go generate ./internal/api` in
   `server/` with the `oapi-codegen` version pinned in CI. After editing
   `app/lib/l10n/*.arb`, run `flutter gen-l10n` in `app/`. If any push

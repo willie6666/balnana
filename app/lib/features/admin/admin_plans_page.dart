@@ -323,6 +323,9 @@ const _maxDays = 36500;
 /// The longest a price may be worded; the server refuses more.
 const _maxPriceLength = 40;
 
+/// What the server takes for a control character in a price.
+final _control = RegExp(r'[\x00-\x1f\x7f-\x9f]');
+
 /// A whole number from 0 (or [min]) to [max], or empty when [optional].
 String? _checkNumber(
   AppLocalizations l10n,
@@ -663,6 +666,12 @@ class _ProductDialogState extends State<_ProductDialog> {
                   controller: _displayPrice,
                   autocorrect: false,
                   maxLength: _maxPriceLength,
+                  // The counter counts what shows as one character, the server
+                  // each code point: a flag is one and two.
+                  validator: (v) {
+                    final price = (v ?? '').trim();
+                    return price.runes.length > _maxPriceLength || price.contains(_control) ? l10n.adminInvalidValue : null;
+                  },
                   decoration: InputDecoration(
                     labelText: l10n.adminProductDisplayPrice,
                     helperText: l10n.adminProductDisplayPriceHelp,

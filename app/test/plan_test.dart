@@ -466,6 +466,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // The regular suite exercises the build's UI. Run with an independent policy
+  // expectation (see the README), a wrong flavor or flag fails instead of
+  // skipping.
+  testWidgets('external payment links match the expected build policy', (tester) async {
+    const expected = bool.hasEnvironment('BALNANA_TEST_EXTERNAL_PAYMENTS')
+        ? bool.fromEnvironment('BALNANA_TEST_EXTERNAL_PAYMENTS')
+        : null;
+    if (expected != null) expect(externalPayments, expected);
+    await _pump(
+      tester,
+      const MyPlan(
+        planName: 'Free',
+        joinedGroups: PlanUsage(used: 0),
+        sponsoredGroups: PlanUsage(used: 0),
+        paypal: PayPalBilling(
+          offers: [
+            PayPalOffer(product: 'P-ABC', planName: 'Plus monthly', days: 30, subscription: true),
+            PayPalOffer(product: 'plus90', planName: 'Plus 90', days: 90, amount: '9.00', currency: 'USD'),
+          ],
+          subscribed: ['P-ABC'],
+        ),
+      ),
+      api: _FakeApi(),
+      externalLinks: true,
+    );
+
+    // A second subscription would pay twice for one plan.
+    expect(find.text(l10n.planPayPalDays(30)), findsNothing);
+    if (!externalPayments) {
+      expect(find.text(l10n.planPayPalManage), findsNothing);
+      expect(find.text('9.00 USD'), findsNothing);
+      expect(find.text(l10n.planKofiBuy), findsNothing);
+      expect(find.text(l10n.planGet), findsNothing);
+      expect(find.text(l10n.planPaymentClaim), findsNothing);
+      return;
+    }
+
+    expect(find.text(l10n.planPayPalManage), findsOneWidget);
+    expect(find.text('9.00 USD'), findsOneWidget);
+
+    await tester.ensureVisible(find.text(l10n.planPaymentClaim));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.planPaymentClaim));
+    await tester.pumpAndSettle();
+    expect(find.byType(PaymentClaimDialog), findsOneWidget);
+  });
+
   group('Ko-fi prices', () {
     MyPlan plan({List<PayPalOffer> paypal = const [], required List<KofiOffer> kofi}) => MyPlan(
       planName: 'Free',
@@ -535,6 +582,72 @@ void main() {
       tester.view.physicalSize = const Size(320, 2400);
       await tester.pumpAndSettle();
       expect(at('PayPal').dx, at(l10n.planKofi).dx);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('line up row by row, a long price no taller than a short one', (tester) async {
+      if (!externalPayments) return;
+      const long = r'US$5 for a quarter, billed every quarter';
+      const kofi = [
+        KofiOffer(planName: 'Plus', days: 91, amount: '5.00', currency: 'USD'),
+        KofiOffer(planName: 'Plus', days: 365, amount: '18.00', currency: 'USD'),
+      ];
+      Rect card(String text) =>
+          tester.getRect(find.ancestor(of: find.text(text), matching: find.byType(PlanChoiceCard)));
+
+      await show(
+        tester,
+        plan(
+          paypal: const [
+            PayPalOffer(product: 'P-A', planName: 'Plus', days: 91, subscription: true, displayPrice: long),
+            PayPalOffer(product: 'P-B', planName: 'Plus', days: 365, subscription: true, displayPrice: r'US$18'),
+          ],
+          kofi: kofi,
+        ),
+      );
+      // A long price is made smaller rather than broken in two, so its row is
+      // no taller than a short one's.
+      expect(card(long).height, card(r'US$18').height);
+      expect(card('5.00 USD').height, card(long).height);
+      expect(card(long).top, card('5.00 USD').top);
+      expect(card(r'US$18').top, card('18.00 USD').top);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('stand as tall as the notes beside them', (tester) async {
+      if (!externalPayments) return;
+      const kofi = [
+        KofiOffer(planName: 'Plus', days: 91, amount: '5.00', currency: 'USD'),
+        KofiOffer(planName: 'Plus', days: 365, amount: '18.00', currency: 'USD'),
+      ];
+      Rect card(String text) =>
+          tester.getRect(find.ancestor(of: find.text(text), matching: find.byType(PlanChoiceCard)));
+
+      // Charged two ways, PayPal's cards each say how, and Ko-fi's beside them
+      // are as tall.
+      await show(
+        tester,
+        plan(
+          paypal: const [
+            PayPalOffer(product: 'P-A', planName: 'Plus', days: 91, subscription: true, displayPrice: r'US$5'),
+            PayPalOffer(
+              product: 'plus',
+              planName: 'Plus',
+              days: 365,
+              amount: '18.00',
+              currency: 'USD',
+              displayPrice: r'US$18',
+            ),
+          ],
+          kofi: kofi,
+        ),
+      );
+      expect(find.text(l10n.planAutoRenews), findsOneWidget);
+      expect(card(r'US$5').height, greaterThan(tester.getSize(find.text('5.00 USD')).height * 2));
+      expect(card('5.00 USD').height, card(r'US$5').height);
+      expect(card('5.00 USD').top, card(r'US$5').top);
+      expect(card('18.00 USD').height, card(r'US$18').height);
+      expect(card('18.00 USD').top, card(r'US$18').top);
       expect(tester.takeException(), isNull);
     });
 

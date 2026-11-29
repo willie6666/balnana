@@ -317,7 +317,7 @@ class PlanProviderBoxes extends StatelessWidget {
     this.openKofi,
   });
 
-  /// In the order of [sortedChoices].
+  /// In the order of [sortedChoices]. Only PayPal's and Ko-fi's are shown.
   final List<PlanChoice> choices;
   final String? selected;
   final ValueChanged<PlanChoice> onSelect;
@@ -337,42 +337,88 @@ class PlanProviderBoxes extends StatelessWidget {
     final kofi = [...choices.where((c) => c.provider == PlanProvider.kofi)];
     final two = paypal.isNotEmpty && (kofi.isNotEmpty || openKofi != null);
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    // Said once for the box when all its choices are charged alike.
+    String? shared(List<PlanChoice> own) {
+      final notes = {for (final c in own) c.note};
+      return notes.length == 1 ? notes.single : null;
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final beside = two && constraints.maxWidth >= 2 * _minBox * scale + BSpace.s8;
-        Widget box(String title, List<PlanChoice> own, {VoidCallback? open}) {
-          // Said once for the box when all its choices are charged alike.
-          final notes = {for (final c in own) c.note};
-          final shared = notes.length == 1 ? notes.single : null;
-          return _ProviderBox(
-            title: title,
-            description: shared,
-            // Both boxes' choices line up, however long their descriptions.
-            alignEnd: beside && paypal.length == kofi.length,
-            children: [
-              for (final choice in own)
-                PlanChoiceCard(
-                  choice: choice,
-                  selected: choice.id == selected,
-                  showPlan: showPlan,
-                  showNote: shared == null,
-                  narrow: beside,
-                  inBox: true,
-                  onTap: () => onSelect(choice),
+        List<Widget> cards(List<PlanChoice> own) => [
+          for (final choice in own)
+            PlanChoiceCard(
+              choice: choice,
+              selected: choice.id == selected,
+              showPlan: showPlan,
+              showNote: shared(own) == null,
+              narrow: beside,
+              inBox: true,
+              onTap: () => onSelect(choice),
+            ),
+        ];
+        final kofiTitle = l10n.planKofi;
+
+        // The same length on both sides sits level, however each card's words
+        // wrap: the two boxes are drawn behind rows that span both.
+        if (beside && paypal.length == kofi.length) {
+          final left = cards(paypal);
+          final right = cards(kofi);
+          Widget row(Widget a, Widget b) => IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: Padding(padding: _ProviderBox.inside, child: a)),
+                const SizedBox(width: BSpace.s8),
+                Expanded(child: Padding(padding: _ProviderBox.inside, child: b)),
+              ],
+            ),
+          );
+          return Padding(
+            padding: const EdgeInsets.only(bottom: BSpace.s8),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: _ProviderBox.frame(context)),
+                      const SizedBox(width: BSpace.s8),
+                      Expanded(child: _ProviderBox.frame(context)),
+                    ],
+                  ),
                 ),
-              if (own.isEmpty && open != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: BSpace.s8),
-                  child: OutlinedButton(onPressed: open, child: Text(l10n.planKofiBuy, textAlign: TextAlign.center)),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    row(
+                      _ProviderHeading(title: 'PayPal', description: shared(paypal)),
+                      _ProviderHeading(title: kofiTitle, description: shared(kofi)),
+                    ),
+                    for (var i = 0; i < left.length; i++) row(left[i], right[i]),
+                  ],
                 ),
-            ],
+              ],
+            ),
           );
         }
 
         final boxes = [
-          if (paypal.isNotEmpty) box('PayPal', paypal),
+          if (paypal.isNotEmpty) _ProviderBox(title: 'PayPal', description: shared(paypal), children: cards(paypal)),
           if (kofi.isNotEmpty || openKofi != null)
-            box(l10n.planKofi, kofi, open: openKofi),
+            _ProviderBox(
+              title: kofiTitle,
+              description: shared(kofi),
+              children: [
+                ...cards(kofi),
+                if (kofi.isEmpty && openKofi != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: BSpace.s8),
+                    child: OutlinedButton(onPressed: openKofi, child: Text(l10n.planKofiBuy, textAlign: TextAlign.center)),
+                  ),
+              ],
+            ),
         ];
         return Padding(
           padding: const EdgeInsets.only(bottom: BSpace.s8),
@@ -398,59 +444,70 @@ class PlanProviderBoxes extends StatelessWidget {
   }
 }
 
+/// A provider's box: its name, how it charges, and its [children] below.
 class _ProviderBox extends StatelessWidget {
-  const _ProviderBox({
-    required this.title,
-    required this.description,
-    required this.alignEnd,
-    required this.children,
-  });
+  const _ProviderBox({required this.title, required this.description, required this.children});
 
   final String title;
   final String? description;
-
-  /// Puts [children] at the bottom of a box stretched taller than they need.
-  final bool alignEnd;
   final List<Widget> children;
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final small = theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+  /// The space between a box's edge and what is in it. The cards bring their
+  /// own space below.
+  static const inside = EdgeInsets.symmetric(horizontal: BSpace.s8);
+
+  /// What a box looks like, without what is in it.
+  static Widget frame(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surfaceContainer,
         border: Border.all(color: scheme.outlineVariant),
         borderRadius: const BorderRadius.all(BShape.rLg),
       ),
-      child: Padding(
-        // The cards bring their own space below.
-        padding: const EdgeInsets.fromLTRB(BSpace.s8, BSpace.s12, BSpace.s8, 0),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(child: frame(context)),
+      Padding(
+        padding: inside,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: BSpace.s4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                  ),
-                  if (description case final description?) ...[
-                    const SizedBox(height: BSpace.s4),
-                    Text(description, style: small),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: BSpace.s12),
-            if (alignEnd) const Spacer(),
-            ...children,
-          ],
+          children: [_ProviderHeading(title: title, description: description), ...children],
         ),
+      ),
+    ],
+  );
+}
+
+/// A box's name and how its choices are charged, with the space around them.
+class _ProviderHeading extends StatelessWidget {
+  const _ProviderHeading({required this.title, required this.description});
+
+  final String title;
+  final String? description;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final small = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(BSpace.s4, BSpace.s12, BSpace.s4, BSpace.s12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          ),
+          if (description case final description?) ...[
+            const SizedBox(height: BSpace.s4),
+            Text(description, style: small),
+          ],
+        ],
       ),
     );
   }
@@ -507,11 +564,13 @@ class PlanChoiceCard extends StatelessWidget {
       _ => null,
     };
     final Widget? price = switch (choice.price) {
-      // Smaller rather than broken in two.
+      // Smaller rather than broken in two, and measured so: a row lined up by
+      // its tallest card would otherwise keep room for a second line.
       final price? => FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
           price,
+          softWrap: false,
           style: theme.textTheme.titleLarge?.copyWith(
             color: color,
             fontWeight: FontWeight.w700,

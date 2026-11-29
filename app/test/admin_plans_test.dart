@@ -126,6 +126,32 @@ void main() {
     expect(find.textContaining(r'Shown as US$5'), findsOneWidget);
   });
 
+  testWidgets('a price is counted as the server counts it', (tester) async {
+    final api = _Api()
+      ..catalog = _catalog.copyWith(
+        products: [const PlanProduct(provider: 'kofi', product: 'plus91', planId: 'plus', days: 91)],
+      );
+    await _pump(tester, api);
+    await tester.tap(find.text('plus91'));
+    await tester.pumpAndSettle();
+    final field = find.widgetWithText(TextFormField, 'Displayed price');
+    // Twenty flags and a dollar fit the counter but are forty-one code points.
+    await tester.enterText(field, '\$${'🇺🇸' * 20}');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text("This value isn't valid."), findsOneWidget);
+    await tester.enterText(field, 'US\$5\u0007');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text("This value isn't valid."), findsOneWidget);
+    expect(api.catalog.products.single.displayPrice, isNull);
+
+    await tester.enterText(field, '🇺🇸' * 20);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(api.catalog.products.single.displayPrice, '🇺🇸' * 20);
+  });
+
   testWidgets('a store product has no price to word', (tester) async {
     await _pump(tester, _Api());
     await tester.tap(find.text('monthly'));

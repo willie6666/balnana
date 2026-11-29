@@ -627,6 +627,7 @@ class _PlanPageState extends ConsumerState<PlanPage> {
     final onKofi = selected == null || selected.provider == PlanProvider.kofi;
     // PayPal and Ko-fi are told apart; an app store's choices need no name.
     final external = choices.any((c) => c.provider != null);
+    final store = [...choices.where((c) => c.provider == null)];
     void pick(PlanChoice choice) => setState(() => _selected = choice.id);
     return [
       Padding(
@@ -652,15 +653,16 @@ class _PlanPageState extends ConsumerState<PlanPage> {
               ),
           ],
         ),
+      // A store's choices, should a build ever sell them beside PayPal and
+      // Ko-fi, keep their grid above the boxes.
+      if (store.isNotEmpty) PlanChoiceGrid(choices: store, selected: selected?.id, onSelect: pick),
       if (external)
         PlanProviderBoxes(
           choices: choices,
           selected: selected?.id,
           onSelect: pick,
           openKofi: kofi == null || choices.any((c) => c.provider == PlanProvider.kofi) ? null : () => _open(kofi),
-        )
-      else
-        PlanChoiceGrid(choices: choices, selected: selected?.id, onSelect: pick),
+        ),
       if (selected != null || kofi != null) ...[
         const SizedBox(height: BSpace.s8),
         FilledButton(
