@@ -422,6 +422,94 @@ Expense _received(String type) => Expense(
 );
 
 void main() {
+  testWidgets('changing editor URL adopts the target expense', (tester) async {
+    String? written;
+    final dio = Dio(BaseOptions(baseUrl: '$_server/api/v1'));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (o, h) {
+          if (o.method == 'PUT') {
+            written = o.path;
+          }
+          h.resolve(Response(requestOptions: o, statusCode: 200, data: _expenseJson('e2')));
+        },
+      ),
+    );
+    final container = await _boot(tester, [
+      apiProvider.overrideWithValue(dio),
+      groupProvider.overrideWith((ref, token) async => _group('Trip')),
+      expenseProvider.overrideWith((ref, key) async => Expense.fromJson(_expenseJson(key.id), 2)),
+      expensesProvider.overrideWith2((token) => _Listed(token, const [])),
+      groupEventsProvider.overrideWithValue((dio, token) => const Stream.empty()),
+    ]);
+    await _go(tester, container, '/g/tok/expenses/e1/edit');
+    expect(find.text('Item e1'), findsWidgets);
+    await _go(tester, container, '/g/tok/expenses/e2/edit');
+    expect(container.read(routerProvider).routeInformationProvider.value.uri.path, endsWith('e2/edit'));
+    final title = find.widgetWithText(TextFormField, 'What was it for?');
+    final displayed = tester.widget<TextFormField>(title).controller?.text;
+    expect(displayed, 'Item e2');
+    await tester.enterText(title, 'Updated title');
+    await _go(tester, container, '/g/tok/expenses/e2/edit?from=list');
+    expect(tester.widget<TextFormField>(title).controller?.text, 'Updated title');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(written, '/g/tok/expenses/e2');
+  });
+
+  testWidgets('link reset keeps a pending draft visible in its group', (tester) async {
+    final db = _memoryDb();
+    await tester.runAsync(() async {
+      await db.addPending(
+        server: _server,
+        account: '',
+        group: 'tok',
+        member: 'a',
+        path: '/expenses',
+        body: {'title': 'Draft after reset'},
+        key: 'stable-key',
+      );
+      final pending = (await db.pending(_server, '')).single;
+      await db.parkPending(pending.id, 'bad_request');
+    });
+    Map<String, Object?> groupJson(String token) => {
+      'token': token,
+      'name': 'Flat',
+      'currency': 'USD',
+      'minorDigits': 2,
+      'createdAt': '2026-01-01T00:00:00Z',
+      'members': [
+        {'id': 'a', 'name': 'Ana', 'balance': '0.00'},
+        {'id': 'b', 'name': 'Ben', 'balance': '0.00'},
+      ],
+    };
+    final dio = Dio(BaseOptions(baseUrl: '$_server/api/v1'));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (o, h) {
+          h.resolve(Response(requestOptions: o, statusCode: 200, data: groupJson('next')));
+        },
+      ),
+    );
+    final container = await _boot(tester, db: db, [
+      apiProvider.overrideWithValue(dio),
+      groupProvider.overrideWith((ref, token) async => Group.fromJson(groupJson(token))),
+      expensesProvider.overrideWith2((token) => _Listed(token, const [])),
+      groupEventsProvider.overrideWithValue((dio, token) => const Stream.empty()),
+    ]);
+    await _go(tester, container, '/g/tok/settings');
+    await tester.scrollUntilVisible(find.text('Reset link'), 100, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Reset link'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    final url = container.read(routerProvider).routeInformationProvider.value.uri.path;
+    expect(url, '/g/next');
+    final pending = (await db.pending(_server, '')).single;
+    expect((pending.groupToken, pending.key, pending.error), ('next', 'stable-key', 'bad_request'));
+    expect(find.widgetWithText(PendingTile, 'Draft after reset'), findsOneWidget);
+  });
+
   testWidgets('deleting a group returns home without reopening cached group data', (tester) async {
     final dio = Dio(BaseOptions(baseUrl: '$_server/api/v1'))
       ..interceptors.add(

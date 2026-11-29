@@ -84,15 +84,16 @@ class KnownGroupsNotifier extends Notifier<List<KnownGroup>> {
 
   /// Applies [change] to this server's entries and saves them alongside the
   /// other servers' entries.
-  void _update(List<KnownGroup> Function(List<KnownGroup> mine) change) {
-    final server = _server;
+  void _update(List<KnownGroup> Function(List<KnownGroup> mine) change, {String? onServer}) {
+    final server = onServer ?? _server;
     if (server == null) return;
+    final all = _all();
     final others = [
-      for (final g in _all())
+      for (final g in all)
         if (g.server != server) g,
     ];
-    final mine = change(state);
-    state = mine;
+    final mine = change(all.where((g) => g.server == server).toList());
+    if (server == _server) state = mine;
     ref.read(prefsProvider).setString(_key, jsonEncode([...mine, ...others].map((g) => g.toJson()).toList()));
   }
 
@@ -150,8 +151,10 @@ class KnownGroupsNotifier extends Notifier<List<KnownGroup>> {
       _update((mine) => [for (final g in mine) g.token == token ? g.copyWith(memberId: () => memberId) : g]);
 
   /// After the link was reset, the group lives on under [newToken].
-  void replaceToken(String oldToken, String newToken) =>
-      _update((mine) => [for (final g in mine) g.token == oldToken ? g.copyWith(token: newToken) : g]);
+  void replaceToken(String oldToken, String newToken, {required String server}) => _update(
+    (mine) => [for (final g in mine) g.token == oldToken ? g.copyWith(token: newToken) : g],
+    onServer: server,
+  );
 
   void remove(String token) => _update(
     (mine) => [

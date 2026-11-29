@@ -9,6 +9,29 @@ permissions:
   contents: read
 
 jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.8'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter gen-l10n
+      - run: python3 ../.github/scripts/prepare_sqlite.py .
+      - run: dart analyze --fatal-infos .
+      - run: flutter test --no-pub
+      - run: >-
+          flutter test --no-pub --flavor play
+          --dart-define=BALNANA_EXTERNAL_PAYMENTS=true
+          --dart-define=BALNANA_TEST_EXTERNAL_PAYMENTS=false
+          --plain-name 'external payment links match the expected build policy' test/plan_test.dart
+      - run: flutter build web --no-pub --release --wasm --no-web-resources-cdn
+
   server:
     runs-on: ubuntu-latest
     services:

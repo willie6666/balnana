@@ -212,12 +212,14 @@ func (c *client) reportAppStore(signed string) MyPlan {
 }
 
 // appStoreNotify sends a notification as Apple would, and returns the status.
-func (c *client) appStoreNotify(f *fakeApple, kind, signedTransaction string) int {
+func (c *client) appStoreNotify(f *fakeApple, kind, signedTransaction string, renewal ...string) int {
 	c.t.Helper()
+	data := map[string]any{"bundleId": appStoreTestBundle, "environment": "Production", "signedTransactionInfo": signedTransaction}
+	if len(renewal) != 0 {
+		data["signedRenewalInfo"] = renewal[0]
+	}
 	payload := f.sign(map[string]any{
-		"notificationType": kind, "notificationUUID": "n-" + secretToken(),
-		"data": map[string]any{"bundleId": appStoreTestBundle, "environment": "Production",
-			"signedTransactionInfo": signedTransaction},
+		"notificationType": kind, "notificationUUID": "n-" + secretToken(), "data": data,
 	})
 	body, _ := json.Marshal(map[string]string{"signedPayload": payload})
 	req := httptest.NewRequest("POST", appStorePath, strings.NewReader(string(body)))
@@ -288,6 +290,33 @@ func TestAppStorePurchase(t *testing.T) {
 	}
 	if state, _ := paymentState(t, s, "1001"); state != "refunded" {
 		t.Fatalf("refunded payment %s", state)
+	}
+}
+
+func TestAppStoreGraceSurvivesClientReports(t *testing.T) {
+	c, f, _ := appStoreServer(t)
+	ana := register(c, "ana@example.test", "Ana")
+	now := time.Now().Truncate(time.Millisecond)
+	end := now.Add(24 * time.Hour)
+	expired := f.transaction("4001", "4001", "plus_monthly", appStoreAccountToken(ana.Id), map[string]any{
+		"purchaseDate": now.AddDate(0, -1, 0).UnixMilli(), "expiresDate": now.Add(-time.Hour).UnixMilli(),
+	})
+	grace := f.sign(map[string]any{"originalTransactionId": "4001", "signedDate": now.Add(-time.Minute).UnixMilli(), "gracePeriodExpiresDate": end.UnixMilli()})
+	ended := f.sign(map[string]any{"originalTransactionId": "4001", "signedDate": now.UnixMilli()})
+	notify := func(kind, renewal string) {
+		t.Helper()
+		if status := c.appStoreNotify(f, kind, expired, renewal); status != 200 {
+			t.Fatalf("%s returned %d", kind, status)
+		}
+	}
+	notify("DID_FAIL_TO_RENEW", grace)
+	if p := c.reportAppStore(expired); !p.Paid || p.ExpiresAt == nil || !p.ExpiresAt.Equal(end) {
+		t.Fatalf("client report changed the grace period: %+v", p)
+	}
+	notify("GRACE_PERIOD_EXPIRED", ended)
+	notify("DID_FAIL_TO_RENEW", grace)
+	if p := c.reportAppStore(expired); p.Paid {
+		t.Fatal("an older notification restored an ended grace period")
 	}
 }
 

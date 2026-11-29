@@ -216,6 +216,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     pageBuilder: (context, state) => MaterialPage(
                       fullscreenDialog: true,
                       child: ExpenseEditorPage(
+                        key: ValueKey(state.uri),
                         token: state.pathParameters['token']!,
                         repeat: state.uri.queryParameters['repeat'] == '1',
                         transfer: _transfer(state.uri.queryParameters),
@@ -236,6 +237,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                         pageBuilder: (context, state) => MaterialPage(
                           fullscreenDialog: true,
                           child: ExpenseEditorPage(
+                            key: ValueKey(state.uri.path),
                             token: state.pathParameters['token']!,
                             expenseId: state.pathParameters['id'],
                           ),
@@ -249,6 +251,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     pageBuilder: (context, state) => MaterialPage(
                       fullscreenDialog: true,
                       child: ExpenseEditorPage(
+                        key: ValueKey(state.uri.path),
                         token: state.pathParameters['token']!,
                         recurringId: state.pathParameters['id'],
                       ),

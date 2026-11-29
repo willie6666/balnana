@@ -155,7 +155,7 @@ class PendingSender extends Notifier<void> {
             _retryLater(who);
             return;
           }
-          await db.parkPending(w.id, e.code);
+          await db.parkPending(w.id, e.code, group: w.groupToken);
           continue;
         }
         await db.removePending(w.id);

@@ -156,6 +156,7 @@ type appStoreTransaction struct {
 // appStoreRenewal is the part of a JWSRenewalInfoDecodedPayload the server
 // reads.
 type appStoreRenewal struct {
+	appStoreSigned
 	OriginalTransactionID  string `json:"originalTransactionId"`
 	GracePeriodExpiresDate int64  `json:"gracePeriodExpiresDate"`
 }
@@ -217,20 +218,20 @@ func appStoreOwner(ctx context.Context, q querier, t *appStoreTransaction) (*str
 }
 
 // syncAppStore applies a transaction Apple signed. reporter is the account
-// that says it bought it, if any. grace is the end of a billing grace period
+// that says it bought it, if any. renewal holds any signed grace-period update
 // from the renewal info that came with it. Everything for one subscription
 // happens under one lock, or an older transaction could overwrite a newer one.
-func (s *Server) syncAppStore(ctx context.Context, t *appStoreTransaction, grace int64, reporter *string) error {
+func (s *Server) syncAppStore(ctx context.Context, t *appStoreTransaction, renewal *appStoreRenewal, reporter *string) error {
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`,
 			"appstore:"+t.OriginalTransactionID); err != nil {
 			return err
 		}
-		return applyAppStore(ctx, tx, t, grace, reporter)
+		return applyAppStore(ctx, tx, t, renewal, reporter)
 	})
 }
 
-func applyAppStore(ctx context.Context, tx pgx.Tx, t *appStoreTransaction, grace int64, reporter *string) error {
+func applyAppStore(ctx context.Context, tx pgx.Tx, t *appStoreTransaction, renewal *appStoreRenewal, reporter *string) error {
 	owner, err := appStoreOwner(ctx, tx, t)
 	if err != nil {
 		return err
@@ -248,10 +249,11 @@ func applyAppStore(ctx context.Context, tx pgx.Tx, t *appStoreTransaction, grace
 	}
 	var entitlement *string
 	var latest time.Time
+	var grace, renewalSignedAt int64
 	var known bool
 	err = tx.QueryRow(ctx, `
-		select entitlement_id::text, purchased_at from appstore_subscriptions
-		where original_transaction_id = $1 for update`, t.OriginalTransactionID).Scan(&entitlement, &latest)
+		select entitlement_id::text, purchased_at, grace_expires_ms, renewal_signed_ms from appstore_subscriptions
+		where original_transaction_id = $1 for update`, t.OriginalTransactionID).Scan(&entitlement, &latest, &grace, &renewalSignedAt)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 	case err != nil:
@@ -268,6 +270,14 @@ func applyAppStore(ctx context.Context, tx pgx.Tx, t *appStoreTransaction, grace
 	// the access to the latest: only its payment is kept, refunded or not.
 	if known && purchased.Before(latest) {
 		return recordAppStorePayment(ctx, tx, t, *owner, planID, entitlement)
+	}
+	// A grace period belongs to this purchase. Only signed renewal info can
+	// change it, and delayed notifications cannot undo a later update.
+	if !purchased.Equal(latest) {
+		grace, renewalSignedAt = 0, 0
+	}
+	if renewal != nil && renewal.SignedDate > renewalSignedAt {
+		grace, renewalSignedAt = renewal.GracePeriodExpiresDate, renewal.SignedDate
 	}
 	until := t.paidUntil(grace)
 	active := !until.IsZero() && until.After(time.Now())
@@ -296,12 +306,13 @@ func applyAppStore(ctx context.Context, tx pgx.Tx, t *appStoreTransaction, grace
 		expires = &until
 	}
 	_, err = tx.Exec(ctx, `
-		insert into appstore_subscriptions (original_transaction_id, user_id, product_id, entitlement_id, environment, purchased_at, expires_at)
-		values ($1, $2, $3, $4, $5, $6, $7)
+		insert into appstore_subscriptions (original_transaction_id, user_id, product_id, entitlement_id, environment, purchased_at, expires_at, grace_expires_ms, renewal_signed_ms)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		on conflict (original_transaction_id) do update
 		set product_id = excluded.product_id, entitlement_id = excluded.entitlement_id,
-		    purchased_at = excluded.purchased_at, expires_at = excluded.expires_at`,
-		t.OriginalTransactionID, *owner, t.ProductID, entitlement, t.Environment, purchased, expires)
+		    purchased_at = excluded.purchased_at, expires_at = excluded.expires_at,
+		    grace_expires_ms = excluded.grace_expires_ms, renewal_signed_ms = excluded.renewal_signed_ms`,
+		t.OriginalTransactionID, *owner, t.ProductID, entitlement, t.Environment, purchased, expires, grace, renewalSignedAt)
 	if err != nil {
 		return err
 	}
@@ -384,7 +395,7 @@ func (s *Server) ReportAppStorePurchase(ctx context.Context, req ReportAppStoreP
 		noteMiss(ctx)
 		return nil, err
 	}
-	if err := s.syncAppStore(ctx, t, 0, &u.id); err != nil {
+	if err := s.syncAppStore(ctx, t, nil, &u.id); err != nil {
 		return nil, err
 	}
 	out, err := s.myPlan(ctx, s.db, u.id)
@@ -438,14 +449,14 @@ func (s *Server) AppStoreWebhook(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK) // not one this server takes; it won't get better
 		return
 	}
-	var grace int64
+	var renewalInfo *appStoreRenewal
 	if n.Data.SignedRenewalInfo != "" {
 		var renewal appStoreRenewal
 		if store.verify(n.Data.SignedRenewalInfo, &renewal) == nil && renewal.OriginalTransactionID == t.OriginalTransactionID {
-			grace = renewal.GracePeriodExpiresDate
+			renewalInfo = &renewal
 		}
 	}
-	if err := s.syncAppStore(r.Context(), t, grace, nil); err != nil {
+	if err := s.syncAppStore(r.Context(), t, renewalInfo, nil); err != nil {
 		s.log.Error("taking an app store notification failed", "type", n.NotificationType, "err", err)
 		writeError(w, http.StatusInternalServerError, "internal")
 		return

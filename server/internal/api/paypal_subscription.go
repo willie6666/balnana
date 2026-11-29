@@ -145,39 +145,51 @@ func (s *Server) syncPayPalSubscription(ctx context.Context, pp *paypalClient, s
 	return s.syncPayPalSubscriptionRefund(ctx, pp, subID, nil)
 }
 
-// cancelPayPalSubscriptions stops the account's PayPal subscriptions before it
-// is deleted: PayPal would go on billing for an account that is gone. One
-// PayPal doesn't know, or can't cancel as it no longer runs, is done with.
-func (s *Server) cancelPayPalSubscriptions(ctx context.Context, userID string) error {
-	rows, err := s.db.Query(ctx, `select subscription_id from paypal_subscriptions
-        where user_id = $1 and (state is null or state = any($2))`, userID, []string{"APPROVAL_PENDING", "APPROVED", "ACTIVE", "SUSPENDED"})
+func runningPayPalSubscriptions(ctx context.Context, q querier, userID string) ([]string, error) {
+	rows, err := q.Query(ctx, `select subscription_id from paypal_subscriptions
+		where user_id = $1 and (state is null or state not in ('CANCELLED', 'EXPIRED'))`, userID)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// Cancel outside the deletion transaction. The caller checks these subscriptions
+// again under the account lock in case another checkout started meanwhile.
+func (s *Server) cancelPayPalSubscriptions(ctx context.Context, userID string) ([]string, error) {
+	ids, err := runningPayPalSubscriptions(ctx, s.db, userID)
 	if err != nil || len(ids) == 0 {
-		return err
+		return ids, err
 	}
 	pp := s.settings.Load().paypal
 	if pp == nil {
-		s.log.Warn("deleting an account whose paypal subscriptions PayPal isn't set up to cancel", "subscriptions", ids)
-		return nil
+		s.log.Warn("cannot cancel active subscriptions while PayPal is disabled", "subscriptions", ids)
+		return nil, errPayPalUnavailable
 	}
 	release, err := paypalSlot(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer release()
 	for _, id := range ids {
-		err := pp.call(ctx, http.MethodPost, "/v1/billing/subscriptions/"+url.PathEscape(id)+"/cancel",
+		path := "/v1/billing/subscriptions/" + url.PathEscape(id)
+		err := pp.call(ctx, http.MethodPost, path+"/cancel",
 			map[string]string{"reason": "The Balnana account was deleted."}, "", nil)
 		var refused paypalRefusal
-		if err != nil && !paypalNotFound(err) && !(errors.As(err, &refused) && refused.status == http.StatusUnprocessableEntity) {
+		if errors.As(err, &refused) && refused.status == http.StatusUnprocessableEntity {
+			// A refused cancellation is safe only if the subscription has ended.
+			var sub paypalSubscription
+			check := pp.call(ctx, http.MethodGet, path, nil, "", &sub)
+			if paypalNotFound(check) || (check == nil && sub.ID == id && (sub.Status == "CANCELLED" || sub.Status == "EXPIRED")) {
+				continue
+			}
+		}
+		if err != nil && !paypalNotFound(err) {
 			s.log.Error("cancelling a paypal subscription failed", "subscription", id, "err", err)
-			return errPayPalUnavailable
+			return nil, errPayPalUnavailable
 		}
 	}
-	return nil
+	return ids, nil
 }
 
 // An optional refund is processed under the same subscription lock as renewals,

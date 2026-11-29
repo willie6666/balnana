@@ -51,7 +51,7 @@ extension CurrentValue<T> on AsyncValue<T> {
   AsyncValue<T> current(Identity who) {
     if (this is AsyncData<T> || !hasValue) return this;
     final denied = switch (error) {
-      ApiException(status: 401 || 403 || 404) => true,
+      ApiException(status: 401 || 403 || 404 || 410) => true,
       _ => false,
     };
     final value = this.value;

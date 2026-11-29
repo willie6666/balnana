@@ -322,7 +322,11 @@ func addDue(ctx context.Context, tx pgx.Tx, g *group, r *RecurringExpense, now t
 	}
 	// Every occurrence is the same expense on another day: it is checked
 	// once, and the group's total is kept up as they are added.
-	d, err := validateExpense(ctx, tx, g, r.input(*r.NextAt), nil)
+	input := r.input(*r.NextAt)
+	if !g.features.Places {
+		input.Location = nil
+	}
+	d, err := validateExpense(ctx, tx, g, input, nil)
 	if err != nil {
 		return nil, err
 	}

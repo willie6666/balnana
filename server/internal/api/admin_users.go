@@ -65,10 +65,11 @@ func (s *Server) DeleteAdminUser(ctx context.Context, req DeleteAdminUserRequest
 	if !validUUID(req.UserId) {
 		return nil, errNotFound
 	}
-	if err := s.cancelPayPalSubscriptions(ctx, req.UserId); err != nil {
+	cancelled, err := s.cancelPayPalSubscriptions(ctx, req.UserId)
+	if err != nil {
 		return nil, err
 	}
-	if err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error { return s.deleteAccount(ctx, tx, req.UserId) }); err != nil {
+	if err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error { return s.deleteAccount(ctx, tx, req.UserId, cancelled) }); err != nil {
 		return nil, err
 	}
 	s.log.Info("account deleted by the administrator", "user", req.UserId)

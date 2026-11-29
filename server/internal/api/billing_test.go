@@ -786,6 +786,64 @@ func TestSponsorDoesNotComeBackWithItsMember(t *testing.T) {
 	}
 }
 
+// beforePlanUsage runs a committed change after the plan was read and before cleanup.
+type beforePlanUsage struct {
+	querier
+	change func()
+}
+
+func (q *beforePlanUsage) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	if q.change != nil && strings.Contains(sql, "select count(*) from members") {
+		q.change()
+		q.change = nil
+	}
+	return q.querier.QueryRow(ctx, sql, args...)
+}
+
+func TestSponsorChangesDuringPlanRead(t *testing.T) {
+	c, f, s := billingServer(t)
+	ana := register(c, "asponsor@example.test", "Ana")
+	confirmEmail(c, f, "asponsor@example.test")
+	b := c.another()
+	ben := register(b, "bsponsor@example.test", "Ben")
+	confirmEmail(b, f, "bsponsor@example.test")
+	grant(t, s, ana.Id, "plus")
+	grant(t, s, ben.Id, "plus")
+	g := createGroup(c, "Ana", "Ben")
+	other := createGroup(b, "Ben")
+	path := "/g/" + g.Token
+	b.must(200, "POST", path+"/join", JoinInput{ClaimMemberId: &g.Members[1].Id}, nil)
+	c.must(200, "PUT", path+"/sponsor", nil, nil)
+	b.must(200, "PUT", "/g/"+other.Token+"/sponsor", nil, nil)
+	exec(t, s, "update entitlements set revoked_at=now() where user_id=$1", ana.Id)
+	gg, err := scanGroup(s.db.QueryRow(t.Context(), "select "+groupColumns+" from groups where token=$1", g.Token))
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := &beforePlanUsage{querier: s.db, change: func() { b.must(200, "PUT", path+"/sponsor", nil, nil) }}
+	plan, err := s.groupPlanFor(t.Context(), q, gg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.SponsorMemberId == nil || *plan.SponsorMemberId != g.Members[1].Id {
+		t.Fatalf("group plan did not reflect the new sponsor: %+v", plan)
+	}
+	var n int
+	if err := s.db.QueryRow(t.Context(), "select count(*) from groups where sponsor_user_id=$1", ben.Id).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if q.change != nil {
+		t.Fatal("did not interleave the sponsor change")
+	}
+	if n != 2 {
+		t.Fatalf("expected both groups to keep new payer's coverage, got %d", n)
+	}
+	// Even cleanup queued for this account before its renewal must see its current plan.
+	if dropped, err := dropSponsoring(t.Context(), s.db, ben.Id); err != nil || dropped != 0 {
+		t.Fatalf("cleaned up an active sponsor: %d, %v", dropped, err)
+	}
+}
+
 // A plan that runs out ends its sponsoring even when nobody looks at the
 // group: the hourly sweep finds it, and paying again doesn't bring it back.
 func TestLapsedSponsorIsDropped(t *testing.T) {

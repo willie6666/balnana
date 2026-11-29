@@ -2125,16 +2125,7 @@ paths:
         - $ref: "#/components/parameters/From"
         - $ref: "#/components/parameters/To"
         - $ref: "#/components/parameters/TimeZone"
-        - name: utcOffset
-          in: query
-          description: >-
-            Minutes east of UTC that months begin at, when `timeZone` is not
-            given. One offset cannot follow daylight saving time.
-          schema:
-            type: integer
-            minimum: -840
-            maximum: 840
-            default: 0
+        - $ref: "#/components/parameters/UtcOffset"
       responses:
         "200":
           description: OK
@@ -2315,11 +2306,12 @@ paths:
       summary: What the group spent, as a view-only link shows it
       description: >-
         As /g/{token}/stats, with errors as /v/{viewToken}; 404 unless the
-        link shows spending. Months follow `timeZone`, UTC when left out.
+        link shows spending. Months follow `timeZone`, or `utcOffset` when left out.
       parameters:
         - $ref: "#/components/parameters/From"
         - $ref: "#/components/parameters/To"
         - $ref: "#/components/parameters/TimeZone"
+        - $ref: "#/components/parameters/UtcOffset"
       responses:
         "200":
           description: OK
@@ -2414,6 +2406,17 @@ components:
       schema:
         type: string
         format: date-time
+    UtcOffset:
+      name: utcOffset
+      in: query
+      description: >-
+        Minutes east of UTC that months begin at, when `timeZone` is not
+        given. One offset cannot follow daylight saving time.
+      schema:
+        type: integer
+        minimum: -840
+        maximum: 840
+        default: 0
     TimeZone:
       name: timeZone
       in: query

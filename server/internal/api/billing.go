@@ -81,12 +81,16 @@ func groupSponsor(ctx context.Context, q querier, g *group) (userID, memberID *s
 	return userID, memberID, err
 }
 
+type groupSponsorship struct {
+	account, member *string
+}
+
 // groupPlan is the plan that applies to the whole group: its sponsor's, or
 // the default one.
-func groupPlan(ctx context.Context, q querier, g *group) (*plan, *string, error) {
+func groupPlan(ctx context.Context, q querier, g *group) (*plan, groupSponsorship, error) {
 	userID, memberID, err := groupSponsor(ctx, q, g)
 	if err != nil {
-		return nil, nil, err
+		return nil, groupSponsorship{}, err
 	}
 	// No account has the empty id, so this finds the default plan.
 	id := nilUUID
@@ -94,7 +98,7 @@ func groupPlan(ctx context.Context, q querier, g *group) (*plan, *string, error)
 		id = *userID
 	}
 	p, _, err := userPlan(ctx, q, id)
-	return p, memberID, err
+	return p, groupSponsorship{account: userID, member: memberID}, err
 }
 
 const nilUUID = "00000000-0000-0000-0000-000000000000"
@@ -464,15 +468,7 @@ func (s *Server) groupPlanFor(ctx context.Context, q querier, g *group) (GroupPl
 	if err != nil {
 		return GroupPlan{}, err
 	}
-	out := GroupPlan{
-		PlanName:        p.name,
-		SponsorMemberId: sponsor,
-		Members:         Usage{Limit: effectiveMemberLimit(p.members)},
-		Receipts:        Usage{Limit: p.receipts},
-		Recurring:       Usage{Limit: p.recurring},
-		Reminders:       p.reminders,
-		ViewLink:        p.viewLink,
-	}
+	var out GroupPlan
 	if out.Members.Used, err = countMembers(ctx, q, g.id); err != nil {
 		return GroupPlan{}, err
 	}
@@ -482,27 +478,21 @@ func (s *Server) groupPlanFor(ctx context.Context, q querier, g *group) (GroupPl
 	if out.Recurring.Used, err = countRecurring(ctx, q, g.id); err != nil {
 		return GroupPlan{}, err
 	}
-	// p is the sponsor's plan when there is one.
-	if sponsor != nil && p.sponsors() {
-		return out, nil
+	if sponsor.account != nil && !p.sponsors() {
+		// Clean up the account whose plan we read. The group may have changed hands.
+		if _, err := dropSponsoring(ctx, q, *sponsor.account); err != nil {
+			return GroupPlan{}, err
+		}
+		if p, sponsor, err = groupPlan(ctx, q, g); err != nil {
+			return GroupPlan{}, err
+		}
 	}
-	if sponsor != nil {
-		// The sponsor's plan no longer sponsors: the upgrade ends for good,
-		// and the group is on the default plan.
-		userID, _, err := groupSponsor(ctx, q, g)
-		if err != nil {
-			return GroupPlan{}, err
-		}
-		if _, err := dropSponsoring(ctx, q, *userID); err != nil {
-			return GroupPlan{}, err
-		}
-		if p, _, err = userPlan(ctx, q, nilUUID); err != nil {
-			return GroupPlan{}, err
-		}
-		out.PlanName = p.name
-		out.Members.Limit, out.Receipts.Limit, out.Recurring.Limit = effectiveMemberLimit(p.members), p.receipts, p.recurring
-		out.Reminders, out.ViewLink = p.reminders, p.viewLink
-		out.SponsorMemberId = nil
+	out.PlanName, out.SponsorMemberId = p.name, sponsor.member
+	out.Members.Limit = effectiveMemberLimit(p.members)
+	out.Receipts.Limit, out.Recurring.Limit = p.receipts, p.recurring
+	out.Reminders, out.ViewLink = p.reminders, p.viewLink
+	if sponsor.account != nil && p.sponsors() {
+		return out, nil
 	}
 	u, err := s.currentUser(ctx)
 	if err != nil || u == nil || g.me == nil {
@@ -572,7 +562,8 @@ func sharedPlans(ctx context.Context, q querier, userID string, groups []*group)
 func dropSponsoring(ctx context.Context, q querier, userID string) (int64, error) {
 	tag, err := q.Exec(ctx, `
 		with dropped as (
-			update groups set sponsor_user_id = null where sponsor_user_id = $2 returning id)
+			update groups set sponsor_user_id = null where sponsor_user_id = $2
+			and (`+userPlanQuery("coalesce(p.sponsored_groups, 1) = 0", "$2")+`) returning id)
 		select pg_notify($1, id::text) from dropped`, changeChannel, userID)
 	return tag.RowsAffected(), err
 }

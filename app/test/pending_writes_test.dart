@@ -103,6 +103,31 @@ void main() {
   Future<bool> queue(String title, String key) =>
       sender().queue('tok', PendingPath.expenses, {'title': title}, key, target: target());
 
+  test('reset remaps only matching drafts, including late writes and send failures', () async {
+    Future<void> add(String server, String account, String key) => db.addPending(
+      server: server,
+      account: account,
+      group: 'old',
+      member: 'ana',
+      path: PendingPath.expenses,
+      body: {'title': 'Lunch'},
+      key: key,
+    );
+    await add(_server, 'owner', 'saved');
+    await add(_server, 'other', 'other-account');
+    await add('https://other.example.com', 'owner', 'other-server');
+    final original = (await db.pending(_server, 'owner')).single;
+    await db.parkPending(original.id, 'not_found');
+    await db.replacePendingToken(_server, {'owner'}, 'old', 'new');
+    await db.parkPending(original.id, 'not_found', group: 'old');
+    await add(_server, 'owner', 'late');
+
+    final rows = await db.pending(_server, 'owner');
+    expect(rows.map((r) => (r.groupToken, r.key, r.error)), [('new', 'saved', null), ('new', 'late', null)]);
+    expect((await db.pending(_server, 'other')).single.groupToken, 'old');
+    expect((await db.pending('https://other.example.com', 'owner')).single.groupToken, 'old');
+  });
+
   test('keeps a write on the device and says the app is offline', () async {
     expect(await queue('Sushi', 'k1'), isTrue);
 

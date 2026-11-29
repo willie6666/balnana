@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -191,14 +192,15 @@ func (s *Server) DeleteMe(ctx context.Context, req DeleteMeRequestObject) (Delet
 	if err != nil {
 		return nil, err
 	}
-	if err := s.cancelPayPalSubscriptions(ctx, u.id); err != nil {
+	cancelled, err := s.cancelPayPalSubscriptions(ctx, u.id)
+	if err != nil {
 		return nil, err
 	}
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		if err := lockAccount(ctx, tx, u, checked); err != nil {
 			return err
 		}
-		return s.deleteAccount(ctx, tx, u.id)
+		return s.deleteAccount(ctx, tx, u.id, cancelled)
 	})
 	if err != nil {
 		return nil, err
@@ -214,7 +216,7 @@ func (s *Server) DeleteMe(ctx context.Context, req DeleteMeRequestObject) (Delet
 // so the groups' balances and history still add up; whoever is left in a
 // group can rename or claim them. A group that no other account could reach
 // afterwards is deleted with it; one its link still opens stays.
-func (s *Server) deleteAccount(ctx context.Context, tx pgx.Tx, userID string) error {
+func (s *Server) deleteAccount(ctx context.Context, tx pgx.Tx, userID string, cancelled []string) error {
 	if err := lockUsersTable(ctx, tx); err != nil {
 		return err
 	}
@@ -222,6 +224,15 @@ func (s *Server) deleteAccount(ctx context.Context, tx pgx.Tx, userID string) er
 	// groups found next are all of them.
 	if _, err := tx.Exec(ctx, `select 1 from users where id = $1 for update`, userID); err != nil {
 		return err
+	}
+	current, err := runningPayPalSubscriptions(ctx, tx, userID)
+	if err != nil {
+		return err
+	}
+	for _, id := range current {
+		if !slices.Contains(cancelled, id) {
+			return errPayPalUnavailable
+		}
 	}
 	rows, err := tx.Query(ctx, `select distinct group_id::text from members where user_id = $1`, userID)
 	if err != nil {

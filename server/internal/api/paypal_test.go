@@ -1312,8 +1312,28 @@ func TestPayPalPlanWithoutTrialAfterTrial(t *testing.T) {
 }
 
 func TestPayPalDeletingAccountCancelsSubscription(t *testing.T) {
-	c, _, f, _ := paidPayPalSubscription(t)
+	c, s, f, _ := paidPayPalSubscription(t)
 	paypalBack(c, "subscription_id=I-SUB1&app=web")
+	// A checkout that appeared after the cancellation pass must keep the account alive.
+	if err := pgx.BeginFunc(t.Context(), s.db, func(tx pgx.Tx) error {
+		return s.deleteAccount(t.Context(), tx, f.subs["I-SUB1"].CustomID, nil)
+	}); err != errPayPalUnavailable {
+		t.Fatalf("deleting with an unchecked subscription: %v", err)
+	}
+	pp := s.settings.Load().paypal
+	s.settings.Load().paypal = nil
+	if code := c.errorCode(503, "POST", "/me/delete", AccountDelete{Password: ptr("correct horse")}); code != "paypal_unavailable" {
+		t.Fatal(code)
+	}
+	s.settings.Load().paypal = pp
+	// A refusal to cancel a subscription that can still be approved is not success.
+	f.mu.Lock()
+	f.subs["I-SUB1"].Status = "APPROVED"
+	f.mu.Unlock()
+	c.errorCode(503, "POST", "/me/delete", AccountDelete{Password: ptr("correct horse")})
+	f.mu.Lock()
+	f.subs["I-SUB1"].Status = "ACTIVE"
+	f.mu.Unlock()
 	// With PayPal out of reach the account stays, to be deleted on another try.
 	f.mu.Lock()
 	f.cancelUnavailable = true

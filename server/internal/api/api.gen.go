@@ -1715,6 +1715,9 @@ type To = time.Time
 // Token defines model for Token.
 type Token = string
 
+// UtcOffset defines model for UtcOffset.
+type UtcOffset = int
+
 // ViewToken defines model for ViewToken.
 type ViewToken = string
 
@@ -2039,7 +2042,7 @@ type GetStatsParams struct {
 	TimeZone *TimeZone `form:"timeZone,omitempty" json:"timeZone,omitempty"`
 
 	// UtcOffset Minutes east of UTC that months begin at, when `timeZone` is not given. One offset cannot follow daylight saving time.
-	UtcOffset *int `form:"utcOffset,omitempty" json:"utcOffset,omitempty"`
+	UtcOffset *UtcOffset `form:"utcOffset,omitempty" json:"utcOffset,omitempty"`
 }
 
 // DeleteViewLinkParams defines parameters for DeleteViewLink.
@@ -2085,6 +2088,9 @@ type GetViewStatsParams struct {
 
 	// TimeZone The reader's IANA time zone, such as `Europe/Berlin`. Each entry is dated by the offset in force when it happened. 400 `invalid_time_zone` for a name the server does not know.
 	TimeZone *TimeZone `form:"timeZone,omitempty" json:"timeZone,omitempty"`
+
+	// UtcOffset Minutes east of UTC that months begin at, when `timeZone` is not given. One offset cannot follow daylight saving time.
+	UtcOffset *UtcOffset `form:"utcOffset,omitempty" json:"utcOffset,omitempty"`
 }
 
 // AdminLoginJSONRequestBody defines body for AdminLogin for application/json ContentType.
@@ -7039,6 +7045,14 @@ func (siw *ServerInterfaceWrapper) GetViewStats(w http.ResponseWriter, r *http.R
 	err = runtime.BindQueryParameter("form", true, false, "timeZone", r.URL.Query(), &params.TimeZone)
 	if err != nil {
 		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "timeZone", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "utcOffset" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "utcOffset", r.URL.Query(), &params.UtcOffset)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "utcOffset", Err: err})
 		return
 	}
 

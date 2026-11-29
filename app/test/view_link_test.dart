@@ -323,9 +323,14 @@ void main() {
     (403, 'view_link_paused', 'This link is paused'),
   ]) {
     testWidgets('a link that is $code says so', (tester) async {
-      final container = await _boot(tester, _Viewer(status, code));
+      final container = await _boot(tester, _Viewer(200));
       await _go(tester, container, '/v/$_viewToken');
+      expect(find.text('🏔 Trip'), findsOneWidget);
+      container.read(apiProvider)!.httpClientAdapter = _Viewer(status, code);
+      container.invalidate(viewProvider(_viewToken));
+      await tester.pumpAndSettle();
       expect(find.text(title), findsOneWidget);
+      expect(find.text('Lunch', skipOffstage: false), findsNothing);
     });
   }
 }

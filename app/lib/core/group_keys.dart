@@ -44,12 +44,12 @@ class GroupKeysNotifier extends Notifier<Map<String, String>> {
     }
   }
 
-  void _update(Map<String, String> Function(Map<String, String> mine) change) {
-    final server = _server;
+  void _update(Map<String, String> Function(Map<String, String> mine) change, {String? onServer}) {
+    final server = onServer ?? _server;
     if (server == null) return;
     final all = _all();
-    final mine = change({...state});
-    state = mine;
+    final mine = change({...?all[server]});
+    if (server == _server) state = mine;
     if (mine.isEmpty) {
       all.remove(server);
     } else {
@@ -65,14 +65,11 @@ class GroupKeysNotifier extends Notifier<Map<String, String>> {
   }
 
   /// After the link was reset, the key goes with the group to [newToken].
-  void replaceToken(String oldToken, String newToken) {
-    final key = state[oldToken];
-    if (key == null) return;
-    _update(
-      (mine) => mine
-        ..remove(oldToken)
-        ..[newToken] = key,
-    );
+  void replaceToken(String oldToken, String newToken, {String? server}) {
+    _update((mine) {
+      if (mine.remove(oldToken) case final key?) mine[newToken] = key;
+      return mine;
+    }, onServer: server);
   }
 }
 

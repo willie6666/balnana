@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:balnana/app.dart';
@@ -135,6 +136,29 @@ void main() {
     expect(await container.read(accountProvider.future), isNull);
     await saved();
     expect(container.read(sessionProvider).token, isNull);
+  });
+
+  test('upgrading a v3 cache removes only saved view-link answers', () async {
+    final directory = await Directory.systemTemp.createTemp('balnana-cache-test-');
+    addTearDown(() => directory.delete(recursive: true));
+    final file = File('${directory.path}/cache.sqlite');
+    final old = CacheDb(NativeDatabase(file));
+    await old.save(_server, '', 'GET /v/link/expenses', '{}');
+    await old.save(_server, '', 'GET /g/tok', '{}');
+    await old.customStatement('PRAGMA user_version = 3');
+    await old.close();
+
+    final upgraded = CacheDb(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    expect(await upgraded.find(_server, '', 'GET /v/link/expenses'), isNull);
+    expect(await upgraded.find(_server, '', 'GET /g/tok'), isNotNull);
+  });
+
+  test('view-only data stays out of the offline cache', () async {
+    for (final path in ['/v/link', '/v/link/expenses', '/v/link/stats']) {
+      await dio.get<Object?>(path);
+      expect(await db.find(_server, '', 'GET $path'), isNull);
+    }
   });
 
   test('shows the last answer while the server is out of reach', () async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,11 +9,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/errors.dart';
 import '../../core/group_keys.dart';
 import '../../core/l10n.dart';
+import '../../core/offline_cache.dart';
 import '../../core/server.dart';
+import '../../core/session.dart';
 import '../../data/api.dart';
 import '../../data/home_group.dart';
 import '../../data/known_groups.dart';
 import '../../data/models.dart';
+import '../../data/pending_writes.dart';
 import '../../data/providers.dart';
 import '../../ui/colors.dart';
 import '../../ui/money.dart';
@@ -121,10 +126,24 @@ class _Settings extends ConsumerWidget {
     if (!context.mounted) return;
     // The page can go during the request, and its ref with it.
     final container = ProviderScope.containerOf(context, listen: false);
+    final who = ref.read(identityProvider);
+    final server = who.server;
+    if (server == null) return;
+    final session = ref.read(sessionProvider);
+    final db = ref.read(cacheDbProvider);
     try {
       final updated = await groupApiOf(ref, group.token).resetLink();
-      container.read(knownGroupsProvider.notifier).replaceToken(group.token, updated.token);
-      container.read(groupKeysProvider.notifier).replaceToken(group.token, updated.token);
+      container.read(knownGroupsProvider.notifier).replaceToken(group.token, updated.token, server: server);
+      container.read(groupKeysProvider.notifier).replaceToken(group.token, updated.token, server: server);
+      if (db != null) {
+        final accounts = {session.pendingAccount, if (session.token != null) cacheAccount(session.token)};
+        if (container.read(identityProvider) == who) {
+          accounts.add(container.read(sessionProvider).pendingAccount);
+        }
+        await db.replacePendingToken(server, accounts, group.token, updated.token);
+      }
+      if (container.read(identityProvider) != who) return;
+      if (db != null) unawaited(container.read(pendingSenderProvider.notifier).send());
       container.invalidate(summariesProvider);
       container.invalidate(activityFeedProvider);
       if (!context.mounted) return;

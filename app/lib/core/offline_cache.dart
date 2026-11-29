@@ -138,7 +138,7 @@ class CacheDb extends _$CacheDb {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -149,6 +149,9 @@ class CacheDb extends _$CacheDb {
         await m.createTable(cachedResponses);
       }
       if (from < 3) await m.createTable(pendingWrites);
+      if (from < 4) {
+        await (delete(cachedResponses)..where((r) => r.request.like('GET /v/%'))).go();
+      }
     },
     beforeOpen: (details) async {
       final cutoff = DateTime.now().subtract(keep);
@@ -315,6 +318,31 @@ class CacheDb extends _$CacheDb {
         ..where((w) => w.server.equals(server) & w.account.equals(account))
         ..orderBy([(w) => OrderingTerm.asc(w.id)]);
 
+  // A request started before a link reset can still become an offline draft.
+  final _resetTokens = <(String, String, String), String>{};
+
+  Future<void> replacePendingToken(
+    String server,
+    Set<String> accounts,
+    String oldToken,
+    String newToken,
+  ) async {
+    if (oldToken == newToken) return;
+    for (final account in accounts) {
+      _resetTokens[(server, account, oldToken)] = newToken;
+    }
+    await transaction(() async {
+      for (final account in accounts) {
+        await customUpdate(
+          "UPDATE pending_writes SET group_token = ?, error = NULLIF(error, 'not_found') "
+          'WHERE server = ? AND account = ? AND group_token = ?',
+          variables: [Variable(newToken), Variable(server), Variable(account), Variable(oldToken)],
+          updates: {pendingWrites},
+        );
+      }
+    });
+  }
+
   Future<void> addPending({
     required String server,
     required String account,
@@ -323,25 +351,33 @@ class CacheDb extends _$CacheDb {
     required String path,
     required Map<String, Object?> body,
     required String key,
-  }) => into(pendingWrites).insert(
-    PendingWritesCompanion.insert(
-      server: server,
-      account: account,
-      groupToken: group,
-      member: Value(member),
-      path: path,
-      body: jsonEncode(body),
-      key: key,
-      createdAt: DateTime.now(),
-    ),
-  );
+  }) async {
+    var replacement = _resetTokens[(server, account, group)];
+    while (replacement != null) {
+      group = replacement;
+      replacement = _resetTokens[(server, account, group)];
+    }
+    await into(pendingWrites).insert(
+      PendingWritesCompanion.insert(
+        server: server,
+        account: account,
+        groupToken: group,
+        member: Value(member),
+        path: path,
+        body: jsonEncode(body),
+        key: key,
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
 
   Future<void> removePending(int id) => (delete(pendingWrites)..where((w) => w.id.equals(id))).go();
 
   /// Keeps [id] from being sent again until [retryPending].
-  Future<void> parkPending(int id, String error) => (update(
-    pendingWrites,
-  )..where((w) => w.id.equals(id))).write(PendingWritesCompanion(error: Value(error)));
+  Future<void> parkPending(int id, String error, {String? group}) =>
+      (update(pendingWrites)
+            ..where((w) => group == null ? w.id.equals(id) : w.id.equals(id) & w.groupToken.equals(group)))
+          .write(PendingWritesCompanion(error: Value(error)));
 
   Future<void> retryPending(int id) => (update(
     pendingWrites,
@@ -490,6 +526,8 @@ class OfflineCache extends Interceptor {
   String? _key(RequestOptions options) {
     if (options.responseType != ResponseType.json) return null;
     final path = options.path;
+    // View-only links can expire or be revoked while the device is offline.
+    if (path.startsWith('/v/')) return null;
     final query = options.uri.query;
     final request = '${options.method} $path${query.isEmpty ? '' : '?$query'}';
     if (options.method == 'GET') return request;

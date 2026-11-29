@@ -240,7 +240,7 @@ func (s *Server) UpdateViewLink(ctx context.Context, req UpdateViewLinkRequestOb
 			return err
 		}
 		sh := in.Show
-		var drop []string
+		drop := []string{}
 		if !l.live() && l.show.Notes && !sh.Notes {
 			drop = append(drop, "note")
 		}
@@ -585,7 +585,7 @@ func (s *Server) ListViewExpenses(ctx context.Context, req ListViewExpensesReque
 }
 
 func (s *Server) GetViewStats(ctx context.Context, req GetViewStatsRequestObject) (GetViewStatsResponseObject, error) {
-	zone, err := readerZone(nil, req.Params.TimeZone)
+	zone, err := readerZone(req.Params.UtcOffset, req.Params.TimeZone)
 	if err != nil {
 		return nil, err
 	}

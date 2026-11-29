@@ -115,6 +115,35 @@ func recurringAdded(c *client, base, id string) []Expense {
 	return out
 }
 
+func TestRecurringPlacesFollowGroupSettings(t *testing.T) {
+	c, s, _ := adminClient(t, map[string]string{})
+	g := createGroup(c, "Ana")
+	base, member := "/g/"+g.Token, g.Members[0].Id
+	first := time.Now().UTC().Truncate(time.Second).Add(time.Hour)
+	var r RecurringExpense
+	c.must(201, "POST", base+"/recurring", RecurringExpenseInput{
+		Title: "Daily dinner", Amount: "12", StartsAt: first, Location: &Location{Name: ptr("Cafe")},
+		Repeat: Repeat{Unit: Day, Every: 1}, Payers: []PayerInput{{MemberId: member, Amount: "12"}},
+		SplitMethod: "equal", Splits: []Share{{MemberId: member}},
+	}, &r)
+	for i, enabled := range []bool{true, false, true} {
+		c.must(200, "PATCH", base, GroupUpdate{Features: &GroupFeaturesInput{Places: &enabled}}, nil)
+		if _, err := s.runRecurring(t.Context(), first.AddDate(0, 0, i), recurringBatch); err != nil {
+			t.Fatal(err)
+		}
+	}
+	added := recurringAdded(c, base, r.Id)
+	if len(added) != 3 {
+		t.Fatalf("generated %d expenses", len(added))
+	}
+	for _, e := range added {
+		wantPlace := !e.OccurredAt.Equal(first.AddDate(0, 0, 1))
+		if (e.Location != nil) != wantPlace || (wantPlace && (e.Location.Name == nil || *e.Location.Name != "Cafe")) {
+			t.Fatalf("unexpected place on %s: %+v", e.OccurredAt, e.Location)
+		}
+	}
+}
+
 func TestRecurringEditAfterResume(t *testing.T) {
 	c, _, pool := adminClient(t, map[string]string{})
 	ctx := context.Background()

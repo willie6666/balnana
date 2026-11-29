@@ -263,7 +263,7 @@ func TestViewLinkSnapshot(t *testing.T) {
 				t.Fatalf("%d: %+v != %+v", i, m, before.Members[i])
 			}
 		}
-		for _, q := range []string{"", "&timeZone=Asia/Taipei", "&timeZone=America/Los_Angeles&from=2026-10-01T00:00:00Z",
+		for _, q := range []string{"", "&utcOffset=480", "&utcOffset=-480", "&timeZone=Asia/Taipei", "&timeZone=America/Los_Angeles&from=2026-10-01T00:00:00Z",
 			"&to=2026-10-03T00:00:00Z"} {
 			var want, got GroupStats
 			c.must(200, "GET", base+"/stats?"+q, nil, &want)
@@ -317,6 +317,11 @@ func TestViewLinkSnapshot(t *testing.T) {
 	if code := viewer.errorCode(400, "GET", view+"/expenses?member=nope", nil); code != "invalid_member" {
 		t.Error(code)
 	}
+
+	// Changing only expiry must leave every frozen expense intact.
+	expires := time.Now().Add(24 * time.Hour)
+	c.must(200, "PUT", base+"/view-link", ViewLinkSettings{Show: showAll, ExpiresAt: &expires}, nil)
+	check()
 
 	// Later changes do not show in it.
 	c.member = ana
