@@ -32,6 +32,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -1716,6 +1717,32 @@ void main() {
     expect(find.widgetWithText(TextField, formatAmount(maxMinor, 2)), findsOneWidget);
   });
 
+  testWidgets('a suggested payment keeps its amount on one line on a small phone', (tester) async {
+    tester.view.physicalSize = const Size(750, 1334);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final amount = BigInt.from(12345678901);
+    final container = await _boot(
+      tester,
+      [
+        groupProvider.overrideWith((ref, token) async => _group('Flat')),
+        groupEventsProvider.overrideWithValue((dio, token) => const Stream.empty()),
+      ],
+      balances: Balances(nets: {'a': amount, 'b': -amount}, transfers: [Transfer('b', 'a', amount)]),
+    );
+    await _go(tester, container, '/g/tok');
+    const text = '\$123,456,789.01';
+    final shown = find.text(text);
+    final boxes = tester
+        .renderObject<RenderParagraph>(shown)
+        .getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: text.length));
+    expect({for (final box in boxes) box.top}, hasLength(1), reason: 'on one line');
+    expect(
+      tester.getRect(shown).right,
+      lessThanOrEqualTo(tester.getRect(find.byIcon(Icons.notifications_active_outlined)).left),
+    );
+  });
+
   testWidgets('a failed refresh says what is shown may be old, unless offline', (tester) async {
     const warning = "Couldn't update. This may be out of date.";
     final server = _GroupServer(() async => _GroupServer.named('Flat'));
@@ -1965,6 +1992,31 @@ void main() {
     expect(amount.controller?.text, '10.50');
     expect(amount.readOnly, isTrue);
     expect(find.textContaining('left'), findsNothing);
+  });
+
+  testWidgets('Add expense steps aside while the list scrolls down', (tester) async {
+    final container = await _boot(tester, [
+      groupProvider.overrideWith((ref, token) async => _group('Trip')),
+      expensesProvider.overrideWith2(
+        (token) => _Listed(token, [for (var i = 0; i < 30; i++) Expense.fromJson(_expenseJson('e$i'), 2)]),
+      ),
+      groupEventsProvider.overrideWithValue((dio, token) => const Stream.empty()),
+    ]);
+    await _go(tester, container, '/g/tok');
+    double scale() => tester
+        .widget<AnimatedScale>(
+          find.ancestor(of: find.byType(FloatingActionButton), matching: find.byType(AnimatedScale)),
+        )
+        .scale;
+    expect(scale(), 1);
+
+    await tester.drag(find.text('Item e0'), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(scale(), 0);
+
+    await tester.dragFrom(tester.getCenter(find.byType(TabBarView)), const Offset(0, 100));
+    await tester.pumpAndSettle();
+    expect(scale(), 1);
   });
 
   foreignTests();

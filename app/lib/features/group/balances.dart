@@ -447,15 +447,23 @@ class _TransferTile extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(label, style: text.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        Text(
-                          formatMoney(
-                            context,
-                            transfer.amount,
-                            group.minorDigits,
-                            group.currency,
-                            symbol: group.symbol,
+                        // On one line, smaller if need be: a narrow phone
+                        // broke the amount in the middle of its digits.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            formatMoney(
+                              context,
+                              transfer.amount,
+                              group.minorDigits,
+                              group.currency,
+                              symbol: group.symbol,
+                            ),
+                            style: text.moneyRow,
+                            maxLines: 1,
+                            softWrap: false,
                           ),
-                          style: text.moneyRow,
                         ),
                       ],
                     ),

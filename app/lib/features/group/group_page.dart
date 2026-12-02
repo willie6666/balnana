@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
@@ -110,6 +111,11 @@ class GroupPage extends ConsumerStatefulWidget {
 class _GroupPageState extends ConsumerState<GroupPage> {
   bool _askedIdentity = false;
   bool _removing = false;
+
+  /// Whether Add expense floats over the list. It steps aside while the list
+  /// scrolls down, so it covers no amount for long, and comes back when the
+  /// list scrolls up or reaches its end, where there is room for it.
+  bool _fabShown = true;
   late final AppLifecycleListener _lifecycle;
 
   /// The server the group is on. Once another is chosen this page is left
@@ -164,6 +170,24 @@ class _GroupPageState extends ConsumerState<GroupPage> {
     // Phones and browsers keep hidden apps' connections only so long; catch up
     // when the app is shown again instead.
     _lifecycle = AppLifecycleListener(onHide: _stopLive, onShow: _goLive);
+  }
+
+  /// Hides Add expense while the person scrolls down, and shows it again
+  /// when they scroll up, the list stops at its end, or they switch tabs.
+  bool _scrolled(ScrollNotification n) {
+    final bool shown;
+    if (n.metrics.axis != Axis.vertical) {
+      shown = true;
+    } else if (n is UserScrollNotification && n.direction != ScrollDirection.idle) {
+      shown = n.direction == ScrollDirection.forward;
+    } else if (n is ScrollEndNotification && n.depth > 0 && n.metrics.extentAfter == 0) {
+      // The end of a tab's own list: the header above ends long before.
+      shown = true;
+    } else {
+      return false;
+    }
+    if (shown != _fabShown) setState(() => _fabShown = shown);
+    return false;
   }
 
   @override
@@ -362,45 +386,56 @@ class _GroupPageState extends ConsumerState<GroupPage> {
                 ),
               ],
             ),
-            floatingActionButton: FloatingActionButton.extended(
-              onPressed: () => context.push('/g/${group.token}/expenses/new'),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.expenseAdd),
+            floatingActionButton: IgnorePointer(
+              ignoring: !_fabShown,
+              child: AnimatedScale(
+                scale: _fabShown ? 1 : 0,
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                child: FloatingActionButton.extended(
+                  onPressed: () => context.push('/g/${group.token}/expenses/new'),
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.expenseAdd),
+                ),
+              ),
             ),
-            body: LayoutBuilder(
-              builder: (context, constraints) {
-                final side = math.max(BSpace.s16, (constraints.maxWidth - contentMaxWidth) / 2);
-                return NestedScrollView(
-                  headerSliverBuilder: (context, _) => [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(side, BSpace.s8, side, BSpace.s8),
-                      sliver: SliverToBoxAdapter(child: BalanceCard(group: group)),
-                    ),
-                    SliverOverlapAbsorber(
-                      handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
-                      sliver: SliverPersistentHeader(
-                        pinned: true,
-                        delegate: TabsHeader(
-                          color: Theme.of(context).colorScheme.surface,
-                          padding: side,
-                          tabs: TabBar(
-                            tabs: [
-                              Tab(text: l10n.tabExpenses),
-                              Tab(text: l10n.statsTitle),
-                            ],
+            body: NotificationListener<ScrollNotification>(
+              onNotification: _scrolled,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final side = math.max(BSpace.s16, (constraints.maxWidth - contentMaxWidth) / 2);
+                  return NestedScrollView(
+                    headerSliverBuilder: (context, _) => [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(side, BSpace.s8, side, BSpace.s8),
+                        sliver: SliverToBoxAdapter(child: BalanceCard(group: group)),
+                      ),
+                      SliverOverlapAbsorber(
+                        handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                        sliver: SliverPersistentHeader(
+                          pinned: true,
+                          delegate: TabsHeader(
+                            color: Theme.of(context).colorScheme.surface,
+                            padding: side,
+                            tabs: TabBar(
+                              tabs: [
+                                Tab(text: l10n.tabExpenses),
+                                Tab(text: l10n.statsTitle),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                  body: TabBarView(
-                    children: [
-                      ExpensesTab(group: group, sidePadding: side),
-                      SpendingTab(group: group, sidePadding: side),
                     ],
-                  ),
-                );
-              },
+                    body: TabBarView(
+                      children: [
+                        ExpensesTab(group: group, sidePadding: side),
+                        SpendingTab(group: group, sidePadding: side),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),
