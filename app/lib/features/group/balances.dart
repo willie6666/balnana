@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -433,54 +435,80 @@ class _TransferTile extends ConsumerWidget {
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(BShape.md))),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(BSpace.s12, BSpace.s8, BSpace.s8, BSpace.s8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final amount = formatMoney(
+                context,
+                transfer.amount,
+                group.minorDigits,
+                group.currency,
+                symbol: group.symbol,
+              );
+              final remindable = transfer.to == me;
+              final actions = [
+                if (remindable)
+                  IconButton(
+                    tooltip: l10n.remindAction,
+                    onPressed: () => remind(context, ref, group, transfer),
+                    icon: const Icon(Icons.notifications_active_outlined),
+                  ),
+                TextButton(
+                  onPressed: () => recordPayment(context, group, transfer),
+                  child: Text(l10n.recordPayment),
+                ),
+              ];
+              // The buttons go under the amount when it would not fit beside
+              // them at its full size, as on a narrow phone.
+              final scaler = MediaQuery.textScalerOf(context);
+              final direction = Directionality.of(context);
+              double widthOf(String s, TextStyle? style) {
+                final painter = TextPainter(
+                  text: TextSpan(text: s, style: style),
+                  textDirection: direction,
+                  textScaler: scaler,
+                  maxLines: 1,
+                )..layout();
+                final width = painter.width;
+                painter.dispose();
+                return width;
+              }
+
+              const lead = 32 + 18 + 32 + BSpace.s12;
+              final buttons =
+                  (remindable ? 48.0 : 0.0) +
+                  math.max(48.0, widthOf(l10n.recordPayment, text.labelLarge) + 2 * BSpace.s12);
+              final inline = constraints.maxWidth - lead - buttons >= widthOf(amount, text.moneyRow);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  MemberAvatar(member: from, size: 32),
-                  Icon(Icons.arrow_forward, size: 18, color: scheme.onSurfaceVariant),
-                  MemberAvatar(member: to, size: 32),
-                  const SizedBox(width: BSpace.s12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label, style: text.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        // On one line, smaller if need be: a narrow phone
-                        // broke the amount in the middle of its digits.
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            formatMoney(
-                              context,
-                              transfer.amount,
-                              group.minorDigits,
-                              group.currency,
-                              symbol: group.symbol,
+                  Row(
+                    children: [
+                      MemberAvatar(member: from, size: 32),
+                      Icon(Icons.arrow_forward, size: 18, color: scheme.onSurfaceVariant),
+                      MemberAvatar(member: to, size: 32),
+                      const SizedBox(width: BSpace.s12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(label, style: text.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                            // On one line, smaller only if even the whole row
+                            // is too narrow for it.
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(amount, style: text.moneyRow, maxLines: 1, softWrap: false),
                             ),
-                            style: text.moneyRow,
-                            maxLines: 1,
-                            softWrap: false,
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                      if (inline) ...actions,
+                    ],
                   ),
-                  if (transfer.to == me)
-                    IconButton(
-                      tooltip: l10n.remindAction,
-                      onPressed: () => remind(context, ref, group, transfer),
-                      icon: const Icon(Icons.notifications_active_outlined),
-                    ),
-                  TextButton(
-                    onPressed: () => recordPayment(context, group, transfer),
-                    child: Text(l10n.recordPayment),
-                  ),
+                  if (!inline) Row(mainAxisAlignment: MainAxisAlignment.end, children: actions),
                 ],
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),

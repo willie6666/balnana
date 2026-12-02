@@ -1717,30 +1717,65 @@ void main() {
     expect(find.widgetWithText(TextField, formatAmount(maxMinor, 2)), findsOneWidget);
   });
 
-  testWidgets('a suggested payment keeps its amount on one line on a small phone', (tester) async {
-    tester.view.physicalSize = const Size(750, 1334);
+  /// Opens a group where Ben owes Ana, who is me, [amount] in cents, on a
+  /// screen [width] points wide, and returns the amount as shown.
+  Future<Finder> suggested(WidgetTester tester, int amount, String shown, {double width = 375}) async {
+    tester.view.physicalSize = Size(width * 2, 1334);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
-    final amount = BigInt.from(12345678901);
+    final cents = BigInt.from(amount);
     final container = await _boot(
       tester,
       [
         groupProvider.overrideWith((ref, token) async => _group('Flat')),
         groupEventsProvider.overrideWithValue((dio, token) => const Stream.empty()),
       ],
-      balances: Balances(nets: {'a': amount, 'b': -amount}, transfers: [Transfer('b', 'a', amount)]),
+      balances: Balances(nets: {'a': cents, 'b': -cents}, transfers: [Transfer('b', 'a', cents)]),
     );
     await _go(tester, container, '/g/tok');
-    const text = '\$123,456,789.01';
-    final shown = find.text(text);
+    final found = find.text(shown);
     final boxes = tester
-        .renderObject<RenderParagraph>(shown)
-        .getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: text.length));
+        .renderObject<RenderParagraph>(found)
+        .getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: shown.length));
     expect({for (final box in boxes) box.top}, hasLength(1), reason: 'on one line');
-    expect(
-      tester.getRect(shown).right,
-      lessThanOrEqualTo(tester.getRect(find.byIcon(Icons.notifications_active_outlined)).left),
-    );
+    return found;
+  }
+
+  final bell = find.byIcon(Icons.notifications_active_outlined);
+
+  testWidgets('on a small phone a suggested payment puts its buttons under a full-size amount', (tester) async {
+    final shown = await suggested(tester, 437001, '\$4,370.01');
+    expect(tester.getRect(shown).width, moreOrLessEquals(tester.getSize(shown).width), reason: 'not scaled down');
+    expect(tester.getRect(bell).top, greaterThanOrEqualTo(tester.getRect(shown).bottom));
+  });
+
+  testWidgets('a suggested payment too long for a small phone still fits on one line', (tester) async {
+    final shown = await suggested(tester, 12345678901, '\$123,456,789.01');
+    expect(tester.getRect(shown).right, lessThanOrEqualTo(375));
+  });
+
+  testWidgets('with room, a suggested payment keeps its buttons beside the amount', (tester) async {
+    final shown = await suggested(tester, 437001, '\$4,370.01', width: 800);
+    expect(tester.getRect(bell).top, lessThan(tester.getRect(shown).bottom));
+    expect(tester.getRect(bell).left, greaterThan(tester.getRect(shown).right));
+  });
+
+  testWidgets('switching tabs closes the keyboard of the search', (tester) async {
+    final container = await _boot(tester, [
+      groupProvider.overrideWith((ref, token) async => _group('Trip')),
+      expensesProvider.overrideWith2((token) => _Listed(token, [Expense.fromJson(_expenseJson('e1'), 2)])),
+      groupEventsProvider.overrideWithValue((dio, token) => const Stream.empty()),
+    ]);
+    await _go(tester, container, '/g/tok');
+    await tester.tap(find.widgetWithText(TextField, 'Search titles, notes and places'));
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.tap(find.text('Spending'));
+    // The spending tab loads for as long as the test runs: no settling.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.testTextInput.isVisible, isFalse);
   });
 
   testWidgets('a failed refresh says what is shown may be old, unless offline', (tester) async {

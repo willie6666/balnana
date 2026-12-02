@@ -174,7 +174,12 @@ class _GroupPageState extends ConsumerState<GroupPage> {
 
   /// Hides Add expense while the person scrolls down, and shows it again
   /// when they scroll up, the list stops at its end, or they switch tabs.
+  /// Switching tabs also closes the keyboard: the field it was for, such as
+  /// the expenses' search, is no longer on screen.
   bool _scrolled(ScrollNotification n) {
+    if (n is ScrollStartNotification && n.metrics is PageMetrics) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
     final bool shown;
     if (n.metrics.axis != Axis.vertical) {
       shown = true;
