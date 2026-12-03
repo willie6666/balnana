@@ -1,0 +1,1 @@
+The map on an expense now shows street and station names, and tapping it opens a full-screen map you can move and zoom. Suggested payments have more room, and the keyboard closes when you switch tabs. The expense search stays in view while you type, and pages fit better on small phones and tablets.
