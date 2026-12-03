@@ -88,6 +88,9 @@ class AppShell extends ConsumerWidget {
               onDestinationSelected: go,
               labelType: NavigationRailLabelType.all,
               groupAlignment: -0.85,
+              // A phone on its side has little height left once the keyboard
+              // is up: the destinations scroll then instead of overflowing.
+              scrollable: true,
               destinations: [
                 for (final (icon, selected, label) in destinations)
                   NavigationRailDestination(

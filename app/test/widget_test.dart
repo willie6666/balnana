@@ -81,7 +81,8 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Source code'), 200);
+    // The side rail scrolls too: the page's list is the last.
+    await tester.scrollUntilVisible(find.text('Source code'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('https://git.example.com/balnana'), findsOneWidget);
   });
 

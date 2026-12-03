@@ -2054,6 +2054,91 @@ void main() {
     expect(scale(), 1);
   });
 
+  // Phones use a navigation bar and wider windows a rail: both sit in a
+  // Scaffold of their own, which takes the keyboard out of this page.
+  for (final (name, size) in [
+    ('a small phone', const Size(320, 568)),
+    ('a phone', const Size(412, 915)),
+    ('a phone on its side', const Size(915, 412)),
+    ('a tablet', const Size(1024, 1366)),
+  ]) {
+    testWidgets('Add expense steps aside while the keyboard is up on $name', (tester) async {
+      tester.view.physicalSize = size * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final container = await _boot(tester, [
+        groupProvider.overrideWith((ref, token) async => _group('Trip')),
+        expensesProvider.overrideWith2((token) => _Listed(token, [Expense.fromJson(_expenseJson('e0'), 2)])),
+        groupEventsProvider.overrideWithValue((dio, token) => const Stream.empty()),
+      ]);
+      await _go(tester, container, '/g/tok');
+      final fab = find.ancestor(of: find.byType(FloatingActionButton), matching: find.byType(AnimatedScale));
+      expect(tester.widget<AnimatedScale>(fab).scale, 1);
+
+      tester.view.viewInsets = FakeViewPadding(bottom: size.height);
+      await tester.pumpAndSettle();
+      expect(tester.widget<AnimatedScale>(fab).scale, 0);
+      expect(
+        tester.widget<IgnorePointer>(find.ancestor(of: fab, matching: find.byType(IgnorePointer)).first).ignoring,
+        isTrue,
+      );
+
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(tester.widget<AnimatedScale>(fab).scale, 1);
+    });
+  }
+
+  /// Opens a group with one expense on a view of [size] with a status bar,
+  /// and starts a search with a keyboard of [keyboard] in height.
+  Future<void> searchWithKeyboard(WidgetTester tester, Size size, double keyboard) async {
+    tester.view.physicalSize = size * 2;
+    tester.view.devicePixelRatio = 2;
+    tester.view.padding = const FakeViewPadding(top: 48);
+    addTearDown(tester.view.reset);
+    final container = await _boot(tester, [
+      groupProvider.overrideWith((ref, token) async => _group('Trip')),
+      expensesProvider.overrideWith2((token) => _Listed(token, [Expense.fromJson(_expenseJson('e0'), 2)])),
+      groupEventsProvider.overrideWithValue((dio, token) => const Stream.empty()),
+    ]);
+    await _go(tester, container, '/g/tok');
+    expect(find.byType(AppBar), findsOneWidget);
+    // Below the tabs at first on a short view: brought up with the keyboard.
+    final field = find.descendant(
+      of: find.byType(SearchBar, skipOffstage: false),
+      matching: find.byType(EditableText, skipOffstage: false),
+    );
+    tester.state<EditableTextState>(field).requestKeyboard();
+    await tester.pump();
+    tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 2);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('On a phone on its side, the search field stays above the keyboard', (tester) async {
+    // 360 high, less a status bar of 24 and a keyboard of 230: 106 is left,
+    // too little for the bar on top, the tabs and the field together.
+    await searchWithKeyboard(tester, const Size(640, 360), 230);
+    expect(find.byType(AppBar), findsNothing);
+    final field = tester.getRect(find.byType(SearchBar));
+    expect(field.top, greaterThanOrEqualTo(24));
+    expect(field.bottom, lessThanOrEqualTo(360 - 230));
+    expect(find.byType(SearchBar).hitTestable(), findsOneWidget);
+    // The side rail scrolls in what height is left instead of overflowing.
+    expect(find.byType(NavigationRail), findsOneWidget);
+
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(find.byType(AppBar), findsOneWidget);
+  });
+
+  testWidgets('An upright phone keeps the bar on top and the tabs while searching', (tester) async {
+    await searchWithKeyboard(tester, const Size(360, 640), 300);
+    expect(find.byType(AppBar), findsOneWidget);
+    final field = tester.getRect(find.byType(SearchBar));
+    expect(field.top, greaterThanOrEqualTo(24 + kToolbarHeight + 48));
+    expect(field.bottom, lessThanOrEqualTo(640 - 300));
+  });
+
   foreignTests();
 }
 

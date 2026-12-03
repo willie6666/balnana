@@ -108,7 +108,7 @@ class GroupPage extends ConsumerStatefulWidget {
   ConsumerState<GroupPage> createState() => _GroupPageState();
 }
 
-class _GroupPageState extends ConsumerState<GroupPage> {
+class _GroupPageState extends ConsumerState<GroupPage> with WidgetsBindingObserver {
   bool _askedIdentity = false;
   bool _removing = false;
 
@@ -116,6 +116,20 @@ class _GroupPageState extends ConsumerState<GroupPage> {
   /// scrolls down, so it covers no amount for long, and comes back when the
   /// list scrolls up or reaches its end, where there is room for it.
   bool _fabShown = true;
+
+  /// Whether the keyboard is up, when Add expense steps aside too: lifted
+  /// above the keyboard, it would cover the search field and the filters.
+  /// Read from the view, as the shell's Scaffold takes the keyboard out of
+  /// this page's MediaQuery and makes the page shorter instead.
+  bool _keyboardUp = false;
+
+  /// Whether the keyboard leaves too little height for the bar on top and
+  /// the pinned tabs, as on a phone on its side: both step aside then, so
+  /// the search field the keyboard is for can still be seen.
+  bool _cramped = false;
+
+  /// The height above the keyboard, past which the bar and the tabs stay.
+  static const _crampedBelow = 240.0;
   late final AppLifecycleListener _lifecycle;
 
   /// The server the group is on. Once another is chosen this page is left
@@ -127,6 +141,7 @@ class _GroupPageState extends ConsumerState<GroupPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _server = openGroup(ref, widget.token);
     ref.listenManual(groupProvider(widget.token), (_, next) {
       if (next.error case ApiException(code: 'not_found') when _here && !next.isLoading) {
@@ -196,7 +211,23 @@ class _GroupPageState extends ConsumerState<GroupPage> {
   }
 
   @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final view = View.of(context);
+    final up = view.viewInsets.bottom > 0;
+    final room = (view.physicalSize.height - view.padding.top - view.viewInsets.bottom) / view.devicePixelRatio;
+    final cramped = up && room < _crampedBelow;
+    if (up != _keyboardUp || cramped != _cramped) {
+      setState(() {
+        _keyboardUp = up;
+        _cramped = cramped;
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _lifecycle.dispose();
     _stopLive();
     _reload?.cancel();
@@ -372,29 +403,31 @@ class _GroupPageState extends ConsumerState<GroupPage> {
         length: 2,
         child: Builder(
           builder: (context) => Scaffold(
-            appBar: AppBar(
-              automaticallyImplyLeading: false,
-              titleSpacing: BSpace.s8,
-              title: GroupSwitcher(group: group),
-              actions: [
-                // A closed link lets no one in, so there is nothing to share.
-                if (!group.linkClosed)
-                  IconButton(
-                    tooltip: l10n.groupShare,
-                    icon: const Icon(Icons.share_outlined),
-                    onPressed: () => showShareSheet(context, group),
-                  ),
-                IconButton(
-                  tooltip: l10n.groupSettings,
-                  icon: const Icon(Icons.settings_outlined),
-                  onPressed: () => context.push('/g/${group.token}/settings'),
+            appBar: _cramped
+                ? null
+                : AppBar(
+                  automaticallyImplyLeading: false,
+                  titleSpacing: BSpace.s8,
+                  title: GroupSwitcher(group: group),
+                  actions: [
+                    // A closed link lets no one in, so there is nothing to share.
+                    if (!group.linkClosed)
+                      IconButton(
+                        tooltip: l10n.groupShare,
+                        icon: const Icon(Icons.share_outlined),
+                        onPressed: () => showShareSheet(context, group),
+                      ),
+                    IconButton(
+                      tooltip: l10n.groupSettings,
+                      icon: const Icon(Icons.settings_outlined),
+                      onPressed: () => context.push('/g/${group.token}/settings'),
+                    ),
+                  ],
                 ),
-              ],
-            ),
             floatingActionButton: IgnorePointer(
-              ignoring: !_fabShown,
+              ignoring: !_fabShown || _keyboardUp,
               child: AnimatedScale(
-                scale: _fabShown ? 1 : 0,
+                scale: _fabShown && !_keyboardUp ? 1 : 0,
                 duration: const Duration(milliseconds: 200),
                 curve: Curves.easeOutCubic,
                 child: FloatingActionButton.extended(
@@ -409,34 +442,40 @@ class _GroupPageState extends ConsumerState<GroupPage> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final side = math.max(BSpace.s16, (constraints.maxWidth - contentMaxWidth) / 2);
-                  return NestedScrollView(
-                    headerSliverBuilder: (context, _) => [
-                      SliverPadding(
-                        padding: EdgeInsets.fromLTRB(side, BSpace.s8, side, BSpace.s8),
-                        sliver: SliverToBoxAdapter(child: BalanceCard(group: group)),
-                      ),
-                      SliverOverlapAbsorber(
-                        handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
-                        sliver: SliverPersistentHeader(
-                          pinned: true,
-                          delegate: TabsHeader(
-                            color: Theme.of(context).colorScheme.surface,
-                            padding: side,
-                            tabs: TabBar(
-                              tabs: [
-                                Tab(text: l10n.tabExpenses),
-                                Tab(text: l10n.statsTitle),
-                              ],
+                  // Without the bar on top, the page keeps clear of the status bar.
+                  return SafeArea(
+                    left: false,
+                    right: false,
+                    bottom: false,
+                    child: NestedScrollView(
+                      headerSliverBuilder: (context, _) => [
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(side, BSpace.s8, side, BSpace.s8),
+                          sliver: SliverToBoxAdapter(child: BalanceCard(group: group)),
+                        ),
+                        SliverOverlapAbsorber(
+                          handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                          sliver: SliverPersistentHeader(
+                            pinned: !_cramped,
+                            delegate: TabsHeader(
+                              color: Theme.of(context).colorScheme.surface,
+                              padding: side,
+                              tabs: TabBar(
+                                tabs: [
+                                  Tab(text: l10n.tabExpenses),
+                                  Tab(text: l10n.statsTitle),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                    body: TabBarView(
-                      children: [
-                        ExpensesTab(group: group, sidePadding: side),
-                        SpendingTab(group: group, sidePadding: side),
                       ],
+                      body: TabBarView(
+                        children: [
+                          ExpensesTab(group: group, sidePadding: side),
+                          SpendingTab(group: group, sidePadding: side),
+                        ],
+                      ),
                     ),
                   );
                 },
