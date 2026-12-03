@@ -315,7 +315,10 @@ class BalanceBeam extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: BSpace.s8),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final narrow = constraints.maxWidth < 280;
+          // The bars go when there is no room for them beside the name and an
+          // amount grown with the text size.
+          final valueWidth = MediaQuery.textScalerOf(context).scale(104);
+          final narrow = constraints.maxWidth < 176 + valueWidth;
           final name = Text(
             isMe ? l10n.memberYou(member.name) : member.name,
             style: text.titleSmall,
@@ -323,7 +326,7 @@ class BalanceBeam extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           );
           final value = SizedBox(
-            width: MediaQuery.textScalerOf(context).scale(104),
+            width: valueWidth,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerEnd,

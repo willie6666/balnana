@@ -45,12 +45,25 @@ class BPage extends StatelessWidget {
                 actions: actions,
               ),
               if (fillRemaining)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Padding(
-                    padding: padding,
-                    child: Center(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: children),
+                // Fills the rest of the view, or grows past it. Not
+                // SliverFillRemaining: it sizes its child by intrinsic height,
+                // which an empty state's width cap throws off, so on a phone
+                // on its side the message overflowed.
+                SliverLayoutBuilder(
+                  builder: (context, constraints) => SliverToBoxAdapter(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: math.max(
+                          0,
+                          constraints.viewportMainAxisExtent - constraints.precedingScrollExtent,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: padding,
+                        child: Center(
+                          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+                        ),
+                      ),
                     ),
                   ),
                 )

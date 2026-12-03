@@ -492,44 +492,54 @@ class ExpenseTile extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // The amount shares only the title's line, so the title
-                    // keeps most of the row.
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  title,
-                                  style: text.titleMedium,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                    // keeps most of the row. With large text it shrinks on its
+                    // line before it pushes the row past the screen.
+                    LayoutBuilder(
+                      builder: (context, line) => Row(
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    title,
+                                    style: text.titleMedium,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                              if (e.recurringId != null) ...[
-                                const SizedBox(width: BSpace.s4),
-                                Icon(
-                                  Icons.repeat,
-                                  size: 16,
-                                  color: scheme.onSurfaceVariant,
-                                  semanticLabel: l10n.expenseRecurring,
-                                ),
+                                if (e.recurringId != null) ...[
+                                  const SizedBox(width: BSpace.s4),
+                                  Icon(
+                                    Icons.repeat,
+                                    size: 16,
+                                    color: scheme.onSurfaceVariant,
+                                    semanticLabel: l10n.expenseRecurring,
+                                  ),
+                                ],
+                                if (e.hasReceipt) ...[
+                                  const SizedBox(width: BSpace.s4),
+                                  Icon(
+                                    Icons.receipt_long_outlined,
+                                    size: 16,
+                                    color: scheme.onSurfaceVariant,
+                                    semanticLabel: l10n.expenseHasReceipt,
+                                  ),
+                                ],
                               ],
-                              if (e.hasReceipt) ...[
-                                const SizedBox(width: BSpace.s4),
-                                Icon(
-                                  Icons.receipt_long_outlined,
-                                  size: 16,
-                                  color: scheme.onSurfaceVariant,
-                                  semanticLabel: l10n.expenseHasReceipt,
-                                ),
-                              ],
-                            ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: BSpace.s8),
-                        amount,
-                      ],
+                          const SizedBox(width: BSpace.s8),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: line.maxWidth * 0.6),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: amount,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     Row(
                       children: [

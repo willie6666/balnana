@@ -378,18 +378,29 @@ class _CategoryRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          c?.label(l10n) ?? l10n.statsNoCategory,
-                          style: text.titleSmall,
-                          overflow: TextOverflow.ellipsis,
+                  LayoutBuilder(
+                    builder: (context, constraints) => Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            c?.label(l10n) ?? l10n.statsNoCategory,
+                            style: text.titleSmall,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: BSpace.s8),
-                      Text(amount, style: text.moneySmall),
-                    ],
+                        const SizedBox(width: BSpace.s8),
+                        // Shrinks on its line with large text rather than
+                        // pushing past the screen.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.6),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(amount, style: text.moneySmall),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: BSpace.s4),
                   _Bar(fraction: fraction, color: scheme.primary),
@@ -432,19 +443,30 @@ class _MemberRow extends StatelessWidget {
 
     Widget line(String label, (String, double) value, Color color) => Padding(
       padding: const EdgeInsets.only(top: BSpace.s4),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 56,
-            child: Text(label, style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
-          ),
-          Expanded(child: _Bar(fraction: value.$2, color: color)),
-          const SizedBox(width: BSpace.s8),
-          SizedBox(
-            width: amountWidth,
-            child: Text(value.$1, style: amountStyle(context), textAlign: TextAlign.end, maxLines: 1),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // With large text the amounts take what is left beside the label
+          // and a short bar, and shrink to fit it.
+          final width = math.min(amountWidth, math.max(0.0, constraints.maxWidth - 56 - BSpace.s8 - 24));
+          return Row(
+            children: [
+              SizedBox(
+                width: 56,
+                child: Text(label, style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
+              ),
+              Expanded(child: _Bar(fraction: value.$2, color: color)),
+              const SizedBox(width: BSpace.s8),
+              SizedBox(
+                width: width,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(value.$1, style: amountStyle(context), textAlign: TextAlign.end, maxLines: 1),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
 
