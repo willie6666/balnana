@@ -282,6 +282,8 @@
   "locationPickTitle": "Chọn địa điểm",
   "locationPickHint": "Chạm vào bản đồ để đặt ghim",
   "locationPickDone": "Xong",
+  "locationShowMap": "Xem bản đồ",
+  "mapCredits": "Nguồn bản đồ",
   "locationDenied": "Balnana không được phép dùng vị trí của bạn. Bạn có thể cấp quyền trong phần cài đặt thiết bị hoặc trình duyệt.",
   "locationOff": "Vị trí đã tắt trên thiết bị này.",
   "locationUnavailable": "Không tìm được vị trí của bạn. Thử lại hoặc đặt ghim trên bản đồ.",

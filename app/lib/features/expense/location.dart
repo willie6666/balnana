@@ -42,6 +42,13 @@ const _darkMap = ColorFilter.matrix([
 /// How close the map comes to a pin.
 const _pinZoom = 16.0;
 
+/// How close a small map comes to its pin: far enough out to show the
+/// neighbourhood and its main roads, not just the nearest corner.
+const _previewZoom = 15.0;
+
+/// The height of a small map in a form.
+const _previewHeight = 200.0;
+
 /// The longest place name the server takes.
 const maxPlaceLength = 200;
 
@@ -90,6 +97,7 @@ class LocationMap extends ConsumerWidget {
     this.controller,
     this.onTap,
     this.interactive = true,
+    this.compact = false,
   });
 
   final GeoPoint center;
@@ -98,6 +106,9 @@ class LocationMap extends ConsumerWidget {
   final MapController? controller;
   final ValueChanged<GeoPoint>? onTap;
   final bool interactive;
+
+  /// For a small map: a smaller pin, and the credits behind an info button.
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -112,6 +123,7 @@ class LocationMap extends ConsumerWidget {
         ? [vt.StyleAttribution.parse(info.mapAttribution)]
         : style?.attributions ?? <vt.StyleAttribution>[];
     final pin = this.pin, onTap = this.onTap;
+    final pinSize = compact ? 36.0 : 48.0;
     return FlutterMap(
       mapController: controller,
       options: MapOptions(
@@ -139,14 +151,14 @@ class LocationMap extends ConsumerWidget {
             markers: [
               Marker(
                 point: _latLng(pin),
-                width: 48,
-                height: 48,
+                width: pinSize,
+                height: pinSize,
                 alignment: Alignment.topCenter,
-                child: Icon(Icons.location_on, size: 48, color: scheme.primary),
+                child: Icon(Icons.location_on, size: pinSize, color: scheme.primary),
               ),
             ],
           ),
-        if (attributions.isNotEmpty) MapAttribution(attributions: attributions),
+        if (attributions.isNotEmpty) MapAttribution(attributions: attributions, compact: compact),
       ],
     );
   }
@@ -154,9 +166,13 @@ class LocationMap extends ConsumerWidget {
 
 /// The map's credits, including links supplied by the map style.
 class MapAttribution extends StatefulWidget {
-  const MapAttribution({super.key, required this.attributions});
+  const MapAttribution({super.key, required this.attributions, this.compact = false});
 
   final List<vt.StyleAttribution> attributions;
+
+  /// Shows only an info button, which opens and closes the credits, so they
+  /// do not cover a small map.
+  final bool compact;
 
   @override
   State<MapAttribution> createState() => _MapAttributionState();
@@ -164,6 +180,7 @@ class MapAttribution extends StatefulWidget {
 
 class _MapAttributionState extends State<MapAttribution> {
   final _links = <TapGestureRecognizer>[];
+  bool _open = false;
 
   @override
   void dispose() {
@@ -204,15 +221,42 @@ class _MapAttributionState extends State<MapAttribution> {
         );
       }
     }
-    return SafeArea(
-      child: Align(
-        alignment: Alignment.bottomLeft,
-        child: ColoredBox(
-          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.8),
-          child: Padding(
-            padding: const EdgeInsets.all(3),
-            child: Text.rich(TextSpan(children: spans), style: Theme.of(context).textTheme.labelSmall),
-          ),
+    final scheme = Theme.of(context).colorScheme;
+    final credits = ColoredBox(
+      color: scheme.surface.withValues(alpha: 0.8),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Text.rich(TextSpan(children: spans), style: Theme.of(context).textTheme.labelSmall),
+      ),
+    );
+    if (!widget.compact) {
+      return SafeArea(child: Align(alignment: Alignment.bottomLeft, child: credits));
+    }
+    return Align(
+      alignment: AlignmentDirectional.bottomEnd,
+      child: Padding(
+        padding: const EdgeInsets.all(BSpace.s4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (_open) Flexible(child: credits),
+            const SizedBox(width: BSpace.s4),
+            IconButton(
+              tooltip: context.l10n.mapCredits,
+              onPressed: () => setState(() => _open = !_open),
+              icon: Icon(_open ? Icons.close : Icons.info_outline),
+              iconSize: 16,
+              style: IconButton.styleFrom(
+                backgroundColor: scheme.surface.withValues(alpha: 0.8),
+                foregroundColor: scheme.onSurfaceVariant,
+                minimumSize: const Size.square(24),
+                fixedSize: const Size.square(24),
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -261,6 +305,75 @@ class _VectorLayerState extends State<_VectorLayer> {
     );
     return widget.dark ? ColorFiltered(colorFilter: _darkMap, child: layer) : layer;
   }
+}
+
+/// A small, still map of [point] that does [onTap] when tapped, as a way into
+/// a larger map. [label] says what the tap does.
+class LocationPreview extends StatelessWidget {
+  const LocationPreview({super.key, required this.point, required this.label, required this.onTap});
+
+  final GeoPoint point;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(BShape.md),
+      child: SizedBox(
+        height: _previewHeight,
+        child: Semantics(
+          label: label,
+          button: true,
+          onTap: onTap,
+          child: LocationMap(
+            key: ValueKey(point),
+            center: point,
+            zoom: _previewZoom,
+            pin: point,
+            interactive: false,
+            compact: true,
+            onTap: (_) => onTap(),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A full-screen map of an expense's place to look around, with a way out
+/// to a maps app.
+class LocationViewPage extends StatelessWidget {
+  const LocationViewPage({super.key, required this.point, this.name});
+
+  final GeoPoint point;
+  final String? name;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final name = this.name;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(name == null || name.isEmpty ? l10n.expenseLocation : name, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(
+            tooltip: l10n.locationOpenInMaps,
+            onPressed: () => openInMaps(context, point, name),
+            icon: const Icon(Icons.open_in_new),
+          ),
+        ],
+      ),
+      body: LocationMap(center: point, pin: point),
+    );
+  }
+}
+
+/// Opens a full-screen map of [point].
+void showLocation(BuildContext context, GeoPoint point, String? name) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => LocationViewPage(point: point, name: name)),
+  );
 }
 
 /// The location part of the expense editor: a place name to type, and a pin
@@ -356,24 +469,7 @@ class _LocationFieldState extends ConsumerState<LocationField> {
           )
         else ...[
           if (maps)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(BShape.md),
-              child: SizedBox(
-                height: 160,
-                child: Semantics(
-                  label: context.l10n.locationChange,
-                  button: true,
-                  onTap: _pick,
-                  child: LocationMap(
-                    key: ValueKey(point),
-                    center: point,
-                    pin: point,
-                    interactive: false,
-                    onTap: (_) => _pick(),
-                  ),
-                ),
-              ),
-            )
+            LocationPreview(point: point, label: l10n.locationChange, onTap: _pick)
           else
             Text(
               '${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}',

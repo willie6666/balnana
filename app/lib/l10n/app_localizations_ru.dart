@@ -959,6 +959,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get locationPickDone => 'Готово';
 
   @override
+  String get locationShowMap => 'Показать карту';
+
+  @override
+  String get mapCredits => 'Источники карты';
+
+  @override
   String get locationDenied =>
       'Разрешите Balnana доступ к местоположению в настройках устройства или браузера.';
 

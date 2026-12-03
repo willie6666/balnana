@@ -921,6 +921,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get locationPickDone => '完成';
 
   @override
+  String get locationShowMap => '查看地图';
+
+  @override
+  String get mapCredits => '地图来源';
+
+  @override
   String get locationDenied => 'Balnana 无法使用你的位置。你可以在设备或浏览器设置中允许访问。';
 
   @override
@@ -4760,6 +4766,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get locationPickDone => '完成';
+
+  @override
+  String get locationShowMap => '查看地圖';
+
+  @override
+  String get mapCredits => '地圖來源';
 
   @override
   String get locationDenied => 'Balnana 無法使用你的位置。你可以在裝置或瀏覽器設定中允許存取。';

@@ -282,6 +282,8 @@
   "locationPickTitle": "选择地点",
   "locationPickHint": "轻点地图放置标记",
   "locationPickDone": "完成",
+  "locationShowMap": "查看地图",
+  "mapCredits": "地图来源",
   "locationDenied": "Balnana 无法使用你的位置。你可以在设备或浏览器设置中允许访问。",
   "locationOff": "此设备已关闭定位。",
   "locationUnavailable": "无法找到你的位置。请重试，或在地图上放置标记。",

@@ -282,6 +282,8 @@
   "locationPickTitle": "Wybierz lokalizację",
   "locationPickHint": "Dotknij mapy, aby dodać pinezkę",
   "locationPickDone": "Gotowe",
+  "locationShowMap": "Pokaż mapę",
+  "mapCredits": "Źródła mapy",
   "locationDenied": "Balnana nie ma dostępu do Twojej lokalizacji. Możesz go włączyć w ustawieniach urządzenia lub przeglądarki.",
   "locationOff": "Lokalizacja jest wyłączona na tym urządzeniu.",
   "locationUnavailable": "Nie udało się ustalić Twojej lokalizacji. Spróbuj ponownie lub dodaj pinezkę na mapie.",

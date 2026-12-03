@@ -937,6 +937,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get locationPickDone => 'Xong';
 
   @override
+  String get locationShowMap => 'Xem bản đồ';
+
+  @override
+  String get mapCredits => 'Nguồn bản đồ';
+
+  @override
   String get locationDenied =>
       'Balnana không được phép dùng vị trí của bạn. Bạn có thể cấp quyền trong phần cài đặt thiết bị hoặc trình duyệt.';
 

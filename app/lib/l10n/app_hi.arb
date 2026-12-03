@@ -282,6 +282,8 @@
   "locationPickTitle": "जगह चुनें",
   "locationPickHint": "पिन लगाने के लिए मैप पर टैप करें",
   "locationPickDone": "हो गया",
+  "locationShowMap": "नक्शा दिखाएँ",
+  "mapCredits": "नक्शे का श्रेय",
   "locationDenied": "Balnana आपकी जगह इस्तेमाल नहीं कर पा रहा। डिवाइस या ब्राउज़र की सेटिंग में इसकी अनुमति दें।",
   "locationOff": "इस डिवाइस पर लोकेशन बंद है।",
   "locationUnavailable": "आपकी जगह नहीं मिल सकी। फिर कोशिश करें या मैप पर पिन लगाएँ।",

@@ -1821,6 +1821,18 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get locationPickDone;
 
+  /// Accessibility label for the small map on an expense, which opens a full-screen map when tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Show map'**
+  String get locationShowMap;
+
+  /// Tooltip for the small info button on a map that shows who made the map data.
+  ///
+  /// In en, this message translates to:
+  /// **'Map credits'**
+  String get mapCredits;
+
   /// Label or control text for location denied in the expense location picker.
   ///
   /// In en, this message translates to:

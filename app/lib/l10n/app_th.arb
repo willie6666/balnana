@@ -282,6 +282,8 @@
   "locationPickTitle": "เลือกสถานที่",
   "locationPickHint": "แตะแผนที่เพื่อปักหมุด",
   "locationPickDone": "เสร็จ",
+  "locationShowMap": "แสดงแผนที่",
+  "mapCredits": "ที่มาของแผนที่",
   "locationDenied": "Balnana ใช้ตำแหน่งของคุณไม่ได้ คุณอนุญาตได้ในการตั้งค่าอุปกรณ์หรือเบราว์เซอร์",
   "locationOff": "ปิดตำแหน่งบนอุปกรณ์นี้อยู่",
   "locationUnavailable": "หาตำแหน่งของคุณไม่พบ ลองอีกครั้งหรือปักหมุดบนแผนที่",

@@ -282,6 +282,8 @@
   "locationPickTitle": "Pilih lokasi",
   "locationPickHint": "Ketuk peta untuk menaruh penanda",
   "locationPickDone": "Selesai",
+  "locationShowMap": "Tampilkan peta",
+  "mapCredits": "Kredit peta",
   "locationDenied": "Balnana tidak diizinkan mengakses lokasi Anda. Anda bisa mengizinkannya di setelan perangkat atau browser.",
   "locationOff": "Lokasi dimatikan di perangkat ini.",
   "locationUnavailable": "Lokasi Anda tidak ditemukan. Coba lagi atau taruh penanda di peta.",

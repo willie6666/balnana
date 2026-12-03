@@ -282,6 +282,8 @@
   "locationPickTitle": "اختر موقعًا",
   "locationPickHint": "انقر على الخريطة لوضع علامة",
   "locationPickDone": "تم",
+  "locationShowMap": "عرض الخريطة",
+  "mapCredits": "مصادر الخريطة",
   "locationDenied": "لا يمكن لـ Balnana استخدام موقعك. يمكنك السماح بذلك من إعدادات جهازك أو متصفحك.",
   "locationOff": "خدمات الموقع متوقفة على هذا الجهاز.",
   "locationUnavailable": "تعذر تحديد موقعك. حاول مجددًا أو ضع علامة على الخريطة.",

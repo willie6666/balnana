@@ -950,6 +950,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get locationPickDone => 'Klaar';
 
   @override
+  String get locationShowMap => 'Kaart tonen';
+
+  @override
+  String get mapCredits => 'Kaartbronnen';
+
+  @override
   String get locationDenied =>
       'Balnana heeft geen toestemming om je locatie te gebruiken. Je kunt dit toestaan via de instellingen van je apparaat of browser.';
 

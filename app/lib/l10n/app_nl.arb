@@ -282,6 +282,8 @@
   "locationPickTitle": "Locatie kiezen",
   "locationPickHint": "Tik op de kaart om een markering te plaatsen",
   "locationPickDone": "Klaar",
+  "locationShowMap": "Kaart tonen",
+  "mapCredits": "Kaartbronnen",
   "locationDenied": "Balnana heeft geen toestemming om je locatie te gebruiken. Je kunt dit toestaan via de instellingen van je apparaat of browser.",
   "locationOff": "Locatie is uitgeschakeld op dit apparaat.",
   "locationUnavailable": "Je locatie is niet gevonden. Probeer het opnieuw of plaats een markering op de kaart.",

@@ -282,6 +282,8 @@
   "locationPickTitle": "Scegli un luogo",
   "locationPickHint": "Tocca la mappa per aggiungere un segnaposto",
   "locationPickDone": "Fatto",
+  "locationShowMap": "Mostra mappa",
+  "mapCredits": "Crediti mappa",
   "locationDenied": "Balnana non può usare la tua posizione. Puoi consentire l'accesso dalle impostazioni del dispositivo o del browser.",
   "locationOff": "La posizione è disattivata su questo dispositivo.",
   "locationUnavailable": "Impossibile rilevare la tua posizione. Riprova o aggiungi un segnaposto sulla mappa.",

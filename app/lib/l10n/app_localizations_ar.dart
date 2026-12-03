@@ -956,6 +956,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get locationPickDone => 'تم';
 
   @override
+  String get locationShowMap => 'عرض الخريطة';
+
+  @override
+  String get mapCredits => 'مصادر الخريطة';
+
+  @override
   String get locationDenied =>
       'لا يمكن لـ Balnana استخدام موقعك. يمكنك السماح بذلك من إعدادات جهازك أو متصفحك.';
 

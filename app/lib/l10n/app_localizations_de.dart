@@ -963,6 +963,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get locationPickDone => 'Fertig';
 
   @override
+  String get locationShowMap => 'Karte anzeigen';
+
+  @override
+  String get mapCredits => 'Kartenquellen';
+
+  @override
   String get locationDenied =>
       'Balnana darf deinen Standort nicht verwenden. Du kannst das in den Geräte- oder Browsereinstellungen erlauben.';
 

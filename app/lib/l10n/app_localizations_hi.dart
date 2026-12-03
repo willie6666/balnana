@@ -953,6 +953,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get locationPickDone => 'हो गया';
 
   @override
+  String get locationShowMap => 'नक्शा दिखाएँ';
+
+  @override
+  String get mapCredits => 'नक्शे का श्रेय';
+
+  @override
   String get locationDenied =>
       'Balnana आपकी जगह इस्तेमाल नहीं कर पा रहा। डिवाइस या ब्राउज़र की सेटिंग में इसकी अनुमति दें।';
 

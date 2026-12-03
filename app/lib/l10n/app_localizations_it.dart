@@ -950,6 +950,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get locationPickDone => 'Fatto';
 
   @override
+  String get locationShowMap => 'Mostra mappa';
+
+  @override
+  String get mapCredits => 'Crediti mappa';
+
+  @override
   String get locationDenied =>
       'Balnana non può usare la tua posizione. Puoi consentire l\'accesso dalle impostazioni del dispositivo o del browser.';
 

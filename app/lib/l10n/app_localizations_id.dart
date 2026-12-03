@@ -942,6 +942,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get locationPickDone => 'Selesai';
 
   @override
+  String get locationShowMap => 'Tampilkan peta';
+
+  @override
+  String get mapCredits => 'Kredit peta';
+
+  @override
   String get locationDenied =>
       'Balnana tidak diizinkan mengakses lokasi Anda. Anda bisa mengizinkannya di setelan perangkat atau browser.';
 

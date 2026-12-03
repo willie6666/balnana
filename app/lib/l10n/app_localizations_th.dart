@@ -934,6 +934,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get locationPickDone => 'เสร็จ';
 
   @override
+  String get locationShowMap => 'แสดงแผนที่';
+
+  @override
+  String get mapCredits => 'ที่มาของแผนที่';
+
+  @override
   String get locationDenied =>
       'Balnana ใช้ตำแหน่งของคุณไม่ได้ คุณอนุญาตได้ในการตั้งค่าอุปกรณ์หรือเบราว์เซอร์';
 

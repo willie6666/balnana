@@ -992,6 +992,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get locationPickDone => 'Готово';
 
   @override
+  String get locationShowMap => 'Показати карту';
+
+  @override
+  String get mapCredits => 'Джерела карти';
+
+  @override
   String get locationDenied =>
       'Balnana не має доступу до вашого місця. Дозвольте доступ у налаштуваннях пристрою або браузера.';
 

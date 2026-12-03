@@ -953,6 +953,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get locationPickDone => 'Concluído';
 
   @override
+  String get locationShowMap => 'Ver mapa';
+
+  @override
+  String get mapCredits => 'Créditos do mapa';
+
+  @override
   String get locationDenied =>
       'O Balnana não tem permissão para acessar sua localização. Você pode permitir isso nas configurações do dispositivo ou navegador.';
 

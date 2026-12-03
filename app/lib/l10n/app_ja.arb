@@ -282,6 +282,8 @@
   "locationPickTitle": "場所を選択",
   "locationPickHint": "地図をタップしてピンを置く",
   "locationPickDone": "完了",
+  "locationShowMap": "地図を表示",
+  "mapCredits": "地図のクレジット",
   "locationDenied": "Balnanaは現在地を使用できません。デバイスまたはブラウザーの設定で許可してください。",
   "locationOff": "このデバイスでは位置情報がオフです。",
   "locationUnavailable": "現在地を確認できませんでした。もう一度試すか、地図にピンを置いてください。",

@@ -282,6 +282,8 @@
   "locationPickTitle": "장소 선택",
   "locationPickHint": "지도를 탭해 핀을 놓으세요",
   "locationPickDone": "완료",
+  "locationShowMap": "지도 보기",
+  "mapCredits": "지도 출처",
   "locationDenied": "Balnana에서 위치를 사용할 수 없어요. 기기 또는 브라우저 설정에서 허용할 수 있어요.",
   "locationOff": "이 기기에서 위치 기능이 꺼져 있어요.",
   "locationUnavailable": "위치를 찾을 수 없어요. 다시 시도하거나 지도에 핀을 놓아 주세요.",

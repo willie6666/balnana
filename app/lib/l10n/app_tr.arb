@@ -282,6 +282,8 @@
   "locationPickTitle": "Konum seç",
   "locationPickHint": "İşaret koymak için haritaya dokunun",
   "locationPickDone": "Tamam",
+  "locationShowMap": "Haritayı göster",
+  "mapCredits": "Harita kaynakları",
   "locationDenied": "Balnana konumunuzu kullanamıyor. Cihaz veya tarayıcı ayarlarından izin verebilirsiniz.",
   "locationOff": "Bu cihazda konum kapalı.",
   "locationUnavailable": "Konumunuz bulunamadı. Tekrar deneyin veya haritaya işaret koyun.",

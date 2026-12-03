@@ -282,6 +282,8 @@
   "locationPickTitle": "Escolher um local",
   "locationPickHint": "Toque no mapa para colocar um marcador",
   "locationPickDone": "Concluído",
+  "locationShowMap": "Ver mapa",
+  "mapCredits": "Créditos do mapa",
   "locationDenied": "O Balnana não tem permissão para acessar sua localização. Você pode permitir isso nas configurações do dispositivo ou navegador.",
   "locationOff": "A localização está desativada neste dispositivo.",
   "locationUnavailable": "Não foi possível encontrar sua localização. Tente de novo ou coloque um marcador no mapa.",

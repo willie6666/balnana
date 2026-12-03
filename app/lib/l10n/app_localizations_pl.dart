@@ -992,6 +992,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get locationPickDone => 'Gotowe';
 
   @override
+  String get locationShowMap => 'Pokaż mapę';
+
+  @override
+  String get mapCredits => 'Źródła mapy';
+
+  @override
   String get locationDenied =>
       'Balnana nie ma dostępu do Twojej lokalizacji. Możesz go włączyć w ustawieniach urządzenia lub przeglądarki.';
 

@@ -943,6 +943,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get locationPickDone => 'Tamam';
 
   @override
+  String get locationShowMap => 'Haritayı göster';
+
+  @override
+  String get mapCredits => 'Harita kaynakları';
+
+  @override
   String get locationDenied =>
       'Balnana konumunuzu kullanamıyor. Cihaz veya tarayıcı ayarlarından izin verebilirsiniz.';
 

@@ -282,6 +282,8 @@
   "locationPickTitle": "Choisir un lieu",
   "locationPickHint": "Touchez la carte pour placer un repère",
   "locationPickDone": "Terminé",
+  "locationShowMap": "Voir la carte",
+  "mapCredits": "Crédits de la carte",
   "locationDenied": "Balnana n’a pas accès à votre position. Vous pouvez l’autoriser dans les paramètres de votre appareil ou de votre navigateur.",
   "locationOff": "La géolocalisation est désactivée sur cet appareil.",
   "locationUnavailable": "Impossible de trouver votre position. Réessayez ou placez un repère sur la carte.",

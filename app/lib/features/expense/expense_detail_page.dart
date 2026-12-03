@@ -254,12 +254,10 @@ class ExpenseDetails extends ConsumerWidget {
           if (place.point case final point?) ...[
             const SizedBox(height: BSpace.s12),
             if (maps)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(BShape.md),
-                child: SizedBox(
-                  height: 160,
-                  child: LocationMap(key: ValueKey(point), center: point, pin: point, interactive: false),
-                ),
+              LocationPreview(
+                point: point,
+                label: l10n.locationShowMap,
+                onTap: () => showLocation(context, point, place.name),
               )
             else
               Text('${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}', style: muted),

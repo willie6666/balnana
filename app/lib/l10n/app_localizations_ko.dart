@@ -921,6 +921,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get locationPickDone => '완료';
 
   @override
+  String get locationShowMap => '지도 보기';
+
+  @override
+  String get mapCredits => '지도 출처';
+
+  @override
   String get locationDenied => 'Balnana에서 위치를 사용할 수 없어요. 기기 또는 브라우저 설정에서 허용할 수 있어요.';
 
   @override

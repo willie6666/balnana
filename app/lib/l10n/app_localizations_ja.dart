@@ -921,6 +921,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get locationPickDone => '完了';
 
   @override
+  String get locationShowMap => '地図を表示';
+
+  @override
+  String get mapCredits => '地図のクレジット';
+
+  @override
   String get locationDenied => 'Balnanaは現在地を使用できません。デバイスまたはブラウザーの設定で許可してください。';
 
   @override

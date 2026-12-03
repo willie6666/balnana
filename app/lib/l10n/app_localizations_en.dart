@@ -943,6 +943,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get locationPickDone => 'Done';
 
   @override
+  String get locationShowMap => 'Show map';
+
+  @override
+  String get mapCredits => 'Map credits';
+
+  @override
   String get locationDenied =>
       'Balnana may not use your location. You can allow it in your device or browser settings.';
 
