@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://balnana.com">
-    <img src="assets/promo/key-visual-en.png" width="820" alt="Balnana: Split it. Settle it. Log what the group spends and Balnana finds the fewest payments.">
+    <img src="assets/promo/key-visual-en.png" width="820" alt="Balnana: Split it. Settle it. Log who paid for what on trips, in shared flats, at dinners. Balnana works out the fewest payments to settle up.">
   </a>
 </p>
 
@@ -54,11 +54,11 @@ No ads, no tracking, and the source is open for anyone to read.
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="https://youtu.be/Hi_VW6T_hHM"><img src="assets/readme/video-en.jpg" alt="Watch the Balnana promo in English on YouTube"></a>
+      <a href="https://youtu.be/Qn3hQ1eWXco"><img src="assets/readme/video-en.jpg" alt="Watch the Balnana promo in English on YouTube"></a>
       <br><sub><b>▶ English</b> · 40 s</sub>
     </td>
     <td width="50%" align="center">
-      <a href="https://youtu.be/pkju-vmfZPM"><img src="assets/readme/video-zh.jpg" alt="在 YouTube 觀看 Balnana 中文宣傳片"></a>
+      <a href="https://youtu.be/gkhmNuHG7_M"><img src="assets/readme/video-zh.jpg" alt="在 YouTube 觀看 Balnana 中文宣傳片"></a>
       <br><sub><b>▶ 繁體中文</b> · 40 秒</sub>
     </td>
   </tr>
