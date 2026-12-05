@@ -12,7 +12,6 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-alpha%20%C2%B7%20pre--release-F28C28" alt="Status: alpha, pre-release">
   <img src="https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white" alt="Android">
   <img src="https://img.shields.io/badge/Web-4285F4?logo=googlechrome&logoColor=white" alt="Web">
   <img src="https://img.shields.io/badge/Self--hosted-Docker-2496ED?logo=docker&logoColor=white" alt="Self-hosted with Docker">
@@ -23,6 +22,10 @@
   <a href="https://app.balnana.com"><img src="https://img.shields.io/badge/Open%20the%20app-app.balnana.com-E8A800?style=for-the-badge" alt="Open the app at app.balnana.com"></a>
   <a href="https://balnana.com"><img src="https://img.shields.io/badge/Website-balnana.com-3A2C08?style=for-the-badge" alt="Website: balnana.com"></a>
   <a href="https://balnana.com/docs/"><img src="https://img.shields.io/badge/Docs-balnana.com%2Fdocs-3A2C08?style=for-the-badge" alt="Documentation"></a>
+</p>
+
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.balnana.app"><img src="assets/readme/google-play-en.png" height="80" alt="Get it on Google Play"></a>
 </p>
 
 <p align="center">
@@ -43,11 +46,7 @@ stand and the few payments that settle it all.
 
 No ads, no tracking, and the source is open for anyone to read.
 
-> [!WARNING]
-> **Alpha, pre-release.** Balnana works for everyday use, but it is still
-> changing quickly: expect rough edges, and things may move around before the
-> first stable release. Google Play and F-Droid releases are on the way.
-> Found a bug? [Open an issue](https://github.com/willie6666/balnana/issues).
+Found a bug? [Open an issue](https://github.com/willie6666/balnana/issues).
 
 ## Watch the video
 
