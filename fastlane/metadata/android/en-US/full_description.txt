@@ -1,26 +1,28 @@
-Balnana is a simple and easy-to-use shared expense tracker that helps you manage expenses with friends, family, and travel companions.
-
-Whether you're traveling together, sharing meals, living with roommates, or organizing group activities, Balnana makes it easier to keep track of shared expenses without the hassle of managing spreadsheets or scattered notes.
+Balnana is a simple shared expense tracker and bill splitter. Trips, meals, flatmates or nights out: everyone logs what they spend, and Balnana works out who owes whom and the fewest payments that settle it all.
 
 ✨ Features
 
-📒 Group Expense Tracking
-Create separate groups for trips, everyday life, or special activities. Keep all your shared expenses organized in one place.
+⚖️ Split it your way
+Split equally, by exact amounts or by shares. Supports several payers on one expense, refunds and income, and recurring expenses such as rent.
 
-💰 Easy Expense Splitting
-Record shared expenses and splitting details. Keep track of everyone's expenses and shares without complicated manual calculations.
+🤝 Settle up with fewer payments
+Balnana suggests the simplest set of payments. Record one once the money has changed hands and everyone's balances update.
 
-🧾 Receipt & Image Attachments
-Attach receipts and images to expenses for easy reference. No more searching through chat histories for missing receipts.
+✈️ Built for travel
+Enter an expense in the currency it was paid in; balances stay in the group's currency. Saved groups and expenses still open on a bad connection.
 
-👥 Collaborative Groups
-Invite other members to your groups and work together to record and view shared expenses, keeping everyone up to date.
+🔗 Share without sign-up
+Send a private link or QR code and friends can join, no account needed. You can also sign in with an account. Groups update live as others add expenses.
 
-🌱 Open Source & Freedom
+🧾 Receipts and places
+Attach a photo of the receipt and pin where an expense happened.
 
-Balnana is an open-source project that values transparency and user freedom. You can explore how it works and access its source code on GitHub.
+📊 Stats and export
+See spending by category, member and month. Export to CSV, or import from Settle Up.
 
-GitHub:
-https://github.com/willie6666/balnana
+🌱 Open source, no ads, no tracking
+Balnana is fully open source, with no ads and no tracking. Use the official server, or run your own.
 
-Make shared expenses easier with Balnana!
+🌐 Web app: https://app.balnana.com
+Website and docs: https://balnana.com
+Source code: https://github.com/willie6666/balnana
