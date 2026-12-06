@@ -219,30 +219,6 @@ from `app/`. Open `app/ios/Runner.xcworkspace`, select a signing team for
 Runner, and run the `foss` scheme. Push notifications and home screen
 widgets are available on Android only.
 
-#### App Store
-
-The iOS app sells plans through In-App Purchase (StoreKit 2) and never links
-to paying elsewhere, whatever `BALNANA_EXTERNAL_PAYMENTS` says. It signs in
-with Apple natively, and with Google or OpenID Connect in an
-`ASWebAuthenticationSession` sheet. To ship it:
-
-1. In the Apple Developer portal, register the bundle ID (`com.balnana.app`)
-   with the **Sign in with Apple** and **In-App Purchase** capabilities.
-2. In App Store Connect, create the app and an auto-renewable subscription
-   group with its products, and set App Store Server Notifications
-   (Version 2) for production and sandbox to
-   `<BALNANA_PUBLIC_URL>/api/v1/webhooks/appstore`.
-3. On the server, set `BALNANA_APPLE_BUNDLE_ID`, enable billing, and on the
-   admin page map each product ID to a plan under **App Store**. Turn on
-   `BALNANA_APPSTORE_SANDBOX` while the app is in review: App Review buys in
-   the sandbox against the production server.
-4. Build with `scripts/build-ipa.sh`, which bakes in `SERVER_URL` so
-   reviewers don't have to type a server, and upload the IPA with
-   Transporter. Give App Review a demo account in the review notes.
-
-`app/ios/Runner/PrivacyInfo.xcprivacy` lists what the app collects for its
-server; answer App Store Connect's privacy questions the same way.
-
 ## F-Droid
 
 The [F-Droid build recipe](packaging/fdroid/com.balnana.app.yml) builds an
@@ -250,26 +226,6 @@ unsigned FOSS release APK for F-Droid to sign. It builds SQLite from source,
 leaves the server address configurable, and disables external payment links.
 The [English store listing](fastlane/metadata/android/en-US/) includes the
 description, screenshots, and release notes.
-
-<details>
-<summary>Submitting a release to F-Droid</summary>
-
-For the first submission, tag the release commit for `1.1.1+3` as `v1.1.1`.
-Copy the recipe into an fdroiddata fork as `metadata/com.balnana.app.yml` and
-set `Builds[0].commit` to the full commit hash of that tag. Run the following
-from the fdroiddata checkout, then open a merge request after its GitLab
-pipeline passes.
-
-```sh
-fdroid lint com.balnana.app
-fdroid build --test --scan-binary com.balnana.app
-```
-
-For later releases, increment the version code in `app/pubspec.yaml`, add a
-changelog named after that code in `fastlane/metadata/android/en-US/changelogs/`,
-and tag the release commit as `v<versionName>`.
-
-</details>
 
 ## License
 
