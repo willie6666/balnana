@@ -168,35 +168,107 @@ setting is listed in [.env.example](.env.example), and the
 
 ## Development
 
-CI records the Go, Flutter and PostgreSQL versions used to verify changes.
-See the [CI workflow](.github/workflows/ci.yml).
+### What you need
 
-- In `server/`, point `DATABASE_URL` at a development PostgreSQL instance.
-  The test role needs permission to create and drop temporary databases.
-  Run `go vet ./...` and `REQUIRE_DB=1 go test -race ./...`.
-- In `app/`, run `flutter pub get`, `flutter analyze` and `flutter test`.
-  On Linux x64, CI primes SQLite's native library cache with
-  `python3 ../.github/scripts/prepare_sqlite.py .` after `flutter pub get`.
-- The `foss` Android flavor shows configured PayPal and Ko-fi links by
-  default. Build it with `flutter build apk --release --flavor foss`.
-  `--dart-define=BALNANA_EXTERNAL_PAYMENTS=false` hides those links. The
-  `play` flavor always hides external payment links. The server must also
-  have the corresponding payment provider and products configured.
-  For flavored payment UI tests, also set
-  `--dart-define=BALNANA_TEST_EXTERNAL_PAYMENTS=true` or `false` to specify
-  the expected policy independently. Before a store release, run
-  `flutter test --flavor play --dart-define=BALNANA_EXTERNAL_PAYMENTS=true
-  --dart-define=BALNANA_TEST_EXTERNAL_PAYMENTS=false --plain-name "external
-  payment links match the expected build policy" test/plan_test.dart`.
-- After editing `api/openapi.yaml`, run `go generate ./internal/api` in
-  `server/` with the `oapi-codegen` version pinned in CI. After editing
-  `app/lib/l10n/*.arb`, run `flutter gen-l10n` in `app/`. If any push
-  notification strings changed, also run `dart run tool/push_strings.dart`.
+- Go, at the version in [`server/go.mod`](server/go.mod)
+- Flutter 3.47.8, the version CI uses
+- PostgreSQL 18
+- [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen) v2.5.1, only
+  if you change the API
+
+### Run it locally
+
+Start a database. Docker is the quickest way:
+
+```bash
+docker run -d --name balnana-db -p 5432:5432 \
+  -e POSTGRES_USER=balnana -e POSTGRES_PASSWORD=balnana postgres:18-alpine
+export DATABASE_URL='postgres://balnana:balnana@localhost:5432/balnana?sslmode=disable'
+```
+
+Run the server. It applies database migrations on start and listens on
+`:8080`:
+
+```bash
+cd server
+go run ./cmd/balnana
+```
+
+Run the app in another terminal:
+
+```bash
+cd app
+flutter pub get
+flutter run -d chrome --dart-define=BALNANA_SERVER_URL=http://localhost:8080
+```
+
+On the Android emulator, enter `http://10.0.2.2:8080` as the server address.
+That's how the emulator reaches your computer.
+
+### Checks
+
+CI runs these on every push and pull request. See the
+[CI workflow](.github/workflows/ci.yml) for the exact steps.
+
+```bash
+# server/, with DATABASE_URL set
+gofmt -l .            # should print nothing
+go vet ./...
+REQUIRE_DB=1 go test -race ./...
+
+# app/
+flutter gen-l10n
+dart analyze --fatal-infos .
+flutter test
+```
+
+Without `REQUIRE_DB=1`, Go tests that need a database skip silently when it
+can't be reached. The test role needs permission to create and drop
+databases, because each test uses its own temporary one.
+
+On Linux x64, CI also runs `python3 ../.github/scripts/prepare_sqlite.py .`
+from `app/` after `flutter pub get`. It downloads the SQLite library the app
+tests use.
+
+### Generated code
+
+| After editing                      | Run                                         |
+|------------------------------------|---------------------------------------------|
+| `api/openapi.yaml`                 | `go generate ./internal/api` in `server/`   |
+| `app/lib/l10n/*.arb`               | `flutter gen-l10n` in `app/`                |
+| a `push*` message in the `.arb` files | `dart run tool/push_strings.dart` in `app/` |
+
+The last one updates the notification text the web app uses.
+`test/push_strings_test.dart` fails while it is out of date.
+
+### Android flavors
+
+| Flavor | For | External payment links |
+|--------|-----|------------------------|
+| `foss` (default) | Builds outside Google Play | Shown when the server has PayPal or Ko-fi set up |
+| `play` | Google Play | Always hidden; uses Google Play billing |
+
+```bash
+flutter build apk --release --flavor foss
+flutter build apk --release --flavor play
+```
+
+Add `--dart-define=BALNANA_EXTERNAL_PAYMENTS=false` to hide the payment links
+in a `foss` build. Before a Play release, check that the `play` flavor keeps
+them hidden:
+
+```bash
+flutter test --flavor play \
+  --dart-define=BALNANA_EXTERNAL_PAYMENTS=true \
+  --dart-define=BALNANA_TEST_EXTERNAL_PAYMENTS=false \
+  --plain-name "external payment links match the expected build policy" \
+  test/plan_test.dart
+```
 
 ### iOS
 
-Use Xcode with an iOS Simulator runtime and the Flutter version pinned in CI.
-The iOS 15+ target uses Swift Package Manager. Run these commands from `app/`.
+You need Xcode with an iOS Simulator runtime. The app targets iOS 15 and
+later and uses Swift Package Manager. Run these from `app/`:
 
 ```bash
 flutter pub get
@@ -205,27 +277,20 @@ xcrun simctl boot <simulator-id>
 flutter run -d <simulator-id>
 ```
 
-If the active developer directory points at Command Line Tools, select
-Xcode with `sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer`.
+If the active developer directory points at the Command Line Tools, switch
+it to Xcode with
+`sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer`.
 To see the simulator screen in Xcode 27, open **Xcode > Open Developer
 Tool > Device Hub**.
 
-Enter your Balnana server on first launch. The simulator can connect to a
-server running on the Mac at `http://127.0.0.1:8080`. Use your Mac's LAN
-address or an HTTPS server when testing on an iPhone.
+Enter your server address on first launch. The simulator can reach a server
+on the same Mac at `http://127.0.0.1:8080`. On a real iPhone, use your Mac's
+LAN address or an HTTPS server.
 
-For a physical device, run `flutter build ios --config-only --no-codesign`
-from `app/`. Open `app/ios/Runner.xcworkspace`, select a signing team for
+To run on a real iPhone, run `flutter build ios --config-only --no-codesign`
+from `app/`, open `app/ios/Runner.xcworkspace`, pick a signing team for
 Runner, and run the `foss` scheme. Push notifications and home screen
-widgets are available on Android only.
-
-## F-Droid
-
-The [F-Droid build recipe](packaging/fdroid/com.balnana.app.yml) builds an
-unsigned FOSS release APK for F-Droid to sign. It builds SQLite from source,
-leaves the server address configurable, and disables external payment links.
-The [English store listing](fastlane/metadata/android/en-US/) includes the
-description, screenshots, and release notes.
+widgets are Android only.
 
 ## License
 
