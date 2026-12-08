@@ -1,0 +1,1 @@
+On Android 14 and earlier, the app now reaches the bottom of the screen behind the navigation bar, as it does on newer phones, and the navigation buttons match the app's light or dark theme.
