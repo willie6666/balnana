@@ -13,6 +13,7 @@ import 'ui/widgets/number_pad_done.dart';
 import 'ui/widgets/offline_bar.dart';
 import 'ui/widgets/play_purchases.dart';
 import 'ui/widgets/push_handler.dart';
+import 'ui/widgets/system_bars.dart';
 
 class BalnanaApp extends ConsumerWidget {
   const BalnanaApp({super.key});
@@ -41,12 +42,14 @@ class BalnanaApp extends ConsumerWidget {
           routerConfig: router,
           builder: (context, child) => WallpaperColors(
             on: wallpaper && settings.wallpaperGroups,
-            child: NumberPadDone(
-              child: PlayPurchases(
-                child: AppStorePurchases(
-                  child: PushHandler(
-                    child: HomeScreenSync(
-                      child: GetAppBar(child: OfflineBar(child: child ?? const SizedBox())),
+            child: SystemBars(
+              child: NumberPadDone(
+                child: PlayPurchases(
+                  child: AppStorePurchases(
+                    child: PushHandler(
+                      child: HomeScreenSync(
+                        child: GetAppBar(child: OfflineBar(child: child ?? const SizedBox())),
+                      ),
                     ),
                   ),
                 ),

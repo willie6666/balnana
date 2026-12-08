@@ -5,6 +5,7 @@ import android.content.res.Resources
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -16,6 +17,10 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         intent = withWholeLink(intent)
         super.onCreate(savedInstanceState)
+        // Android 15 and later draw the app beneath the status and navigation
+        // bars. Earlier versions do once asked, so it looks the same on all.
+        // The Dart side keeps clear of the bars and colors them (SystemBars).
+        WindowCompat.setDecorFitsSystemWindows(window, false)
     }
 
     override fun onNewIntent(intent: Intent) {
