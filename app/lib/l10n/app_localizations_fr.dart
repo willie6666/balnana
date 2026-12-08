@@ -23,6 +23,16 @@ class AppLocalizationsFr extends AppLocalizations {
       'Hors ligne. Affichage de ce que cet appareil a enregistré ; les nouvelles dépenses et les nouveaux paiements seront envoyés à la reconnexion.';
 
   @override
+  String get getAppBar =>
+      'Installe l\'appli Android pour un accès plus rapide et un widget sur l\'écran d\'accueil.';
+
+  @override
+  String get getAppAction => 'Installer';
+
+  @override
+  String get getAppDismiss => 'Fermer';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -506,6 +516,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get groupShare => 'Partager le lien';
+
+  @override
+  String groupShareMessage(String group) {
+    return 'Rejoins $group sur Balnana pour partager les dépenses.';
+  }
 
   @override
   String get groupSettings => 'Paramètres du groupe';

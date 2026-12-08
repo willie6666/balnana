@@ -23,6 +23,15 @@ class AppLocalizationsUk extends AppLocalizations {
       'Немає мережі. Показано те, що збережено на цьому пристрої; нові витрати й платежі надішлються після підключення.';
 
   @override
+  String get getAppBar => 'Установіть застосунок для Android: швидкий доступ і віджет на головному екрані.';
+
+  @override
+  String get getAppAction => 'Установити';
+
+  @override
+  String get getAppDismiss => 'Закрити';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -506,6 +515,11 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get groupShare => 'Поділитися посиланням';
+
+  @override
+  String groupShareMessage(String group) {
+    return 'Приєднуйтеся до групи «$group» у Balnana, щоб разом ділити витрати.';
+  }
 
   @override
   String get groupSettings => 'Налаштування групи';

@@ -7,6 +7,7 @@ import 'core/router.dart';
 import 'core/settings.dart';
 import 'ui/theme.dart';
 import 'ui/widgets/app_store_purchases.dart';
+import 'ui/widgets/get_app_bar.dart';
 import 'ui/widgets/home_screen_sync.dart';
 import 'ui/widgets/number_pad_done.dart';
 import 'ui/widgets/offline_bar.dart';
@@ -44,7 +45,9 @@ class BalnanaApp extends ConsumerWidget {
               child: PlayPurchases(
                 child: AppStorePurchases(
                   child: PushHandler(
-                    child: HomeScreenSync(child: OfflineBar(child: child ?? const SizedBox())),
+                    child: HomeScreenSync(
+                      child: GetAppBar(child: OfflineBar(child: child ?? const SizedBox())),
+                    ),
                   ),
                 ),
               ),

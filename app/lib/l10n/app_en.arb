@@ -16,6 +16,18 @@
   "@offlineBar": {
     "description": "Label or control text for offline bar in the offline cache banner."
   },
+  "getAppBar": "Get the Android app for quicker access and a home screen widget.",
+  "@getAppBar": {
+    "description": "Bar shown on the web app in a browser on Android, from the official server, suggesting the Android app."
+  },
+  "getAppAction": "Get the app",
+  "@getAppAction": {
+    "description": "Button in the get-the-app bar that opens the app's Google Play page."
+  },
+  "getAppDismiss": "Dismiss",
+  "@getAppDismiss": {
+    "description": "Tooltip of the button that hides the get-the-app bar for good."
+  },
   "offlinePending": "{count, plural, =1{1 item waiting to upload.} other{{count} items waiting to upload.}}",
   "@offlinePending": {
     "description": "Added to the offline banner: how many new expenses and payments made offline wait to be sent to the server.",
@@ -669,6 +681,16 @@
   "groupShare": "Share link",
   "@groupShare": {
     "description": "Label or control text for group share in group creation, settings, or switching."
+  },
+  "groupShareMessage": "Join {group} on Balnana to split expenses together.",
+  "@groupShareMessage": {
+    "description": "First line of the message shared through another app to invite people into a group; the group's link follows on its own line.",
+    "placeholders": {
+      "group": {
+        "type": "String",
+        "description": "The group's name."
+      }
+    }
   },
   "groupSettings": "Group settings",
   "@groupSettings": {

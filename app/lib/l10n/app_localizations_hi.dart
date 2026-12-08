@@ -23,6 +23,15 @@ class AppLocalizationsHi extends AppLocalizations {
       'ऑफ़लाइन। इस डिवाइस पर सहेजी गई जानकारी दिख रही है; नए खर्च और भुगतान दोबारा कनेक्ट होने पर अपलोड होंगे।';
 
   @override
+  String get getAppBar => 'तेज़ पहुँच और होम स्क्रीन विजेट के लिए Android ऐप पाएँ।';
+
+  @override
+  String get getAppAction => 'ऐप पाएँ';
+
+  @override
+  String get getAppDismiss => 'बंद करें';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -502,6 +511,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get groupShare => 'लिंक शेयर करें';
+
+  @override
+  String groupShareMessage(String group) {
+    return 'साथ में खर्च बाँटने के लिए Balnana पर $group से जुड़ें।';
+  }
 
   @override
   String get groupSettings => 'समूह की सेटिंग';

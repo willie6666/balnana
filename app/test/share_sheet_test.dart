@@ -1,6 +1,7 @@
 import 'package:balnana/core/l10n.dart';
 import 'package:balnana/core/server.dart';
 import 'package:balnana/data/models.dart';
+import 'package:balnana/features/group/group_page.dart';
 import 'package:balnana/features/group/share_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,6 +43,14 @@ Future<void> _open(WidgetTester tester, Group group, {AuthMode mode = AuthMode.l
 }
 
 void main() {
+  test('the invitation names the group, with its link on a line of its own', () async {
+    final l10n = await lookupAppLocalizations(const Locale('en'));
+    expect(
+      groupShareText(l10n, _group(), '$_server/g/tok'),
+      'Join Kyoto trip on Balnana to split expenses together.\n\n$_server/g/tok',
+    );
+  });
+
   testWidgets('the QR code holds the group link, and copying it closes the sheet', (tester) async {
     String? clipboard;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {

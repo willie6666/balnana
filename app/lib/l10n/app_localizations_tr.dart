@@ -23,6 +23,15 @@ class AppLocalizationsTr extends AppLocalizations {
       'Çevrimdışı. Bu cihazın kaydettikleri gösteriliyor; yeni harcamalar ve ödemeler yeniden bağlanınca yüklenecek.';
 
   @override
+  String get getAppBar => 'Daha hızlı erişim ve ana ekran widget\'ı için Android uygulamasını edin.';
+
+  @override
+  String get getAppAction => 'Uygulamayı edin';
+
+  @override
+  String get getAppDismiss => 'Kapat';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -495,6 +504,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get groupShare => 'Bağlantıyı paylaş';
+
+  @override
+  String groupShareMessage(String group) {
+    return 'Masrafları birlikte bölüşmek için Balnana\'da $group grubuna katıl.';
+  }
 
   @override
   String get groupSettings => 'Grup ayarları';

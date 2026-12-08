@@ -22,6 +22,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get offlineBar => '当前离线。显示此设备保存的内容；新的支出和付款会在重新联网后上传。';
 
   @override
+  String get getAppBar => '下载 Android 应用，打开更快，还能使用桌面小组件。';
+
+  @override
+  String get getAppAction => '下载应用';
+
+  @override
+  String get getAppDismiss => '关闭';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 项等待上传。');
     return '$_temp0';
@@ -481,6 +490,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupShare => '分享链接';
+
+  @override
+  String groupShareMessage(String group) {
+    return '加入「$group」，一起用 Balnana 分账。';
+  }
 
   @override
   String get groupSettings => '群组设置';
@@ -3869,6 +3883,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get offlineBar => '目前離線。顯示此裝置儲存的內容；新的支出和付款會在重新連線後上傳。';
 
   @override
+  String get getAppBar => '下載 Android 應用程式，開啟更快，還能使用桌面小工具。';
+
+  @override
+  String get getAppAction => '下載應用程式';
+
+  @override
+  String get getAppDismiss => '關閉';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 項等待上傳。');
     return '$_temp0';
@@ -4328,6 +4351,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get groupShare => '分享連結';
+
+  @override
+  String groupShareMessage(String group) {
+    return '加入「$group」，一起用 Balnana 分帳。';
+  }
 
   @override
   String get groupSettings => '群組設定';

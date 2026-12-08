@@ -71,11 +71,17 @@ Future<void> copyGroupLink(BuildContext context, WidgetRef ref, String token) as
   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
-/// Hands [group]'s link to the system share sheet. The web has no sheet that
-/// works everywhere, so there the link is copied instead.
+/// The message that invites people into [group]: a line saying what it is,
+/// then its link on a line of its own, so chat apps still preview the link.
+String groupShareText(AppLocalizations l10n, Group group, String link) =>
+    [l10n.groupShareMessage(group.name), '', link].join('\n');
+
+/// Hands [group]'s invitation to the system share sheet. The web has no sheet
+/// that works everywhere, so there the link alone is copied instead.
 Future<void> shareGroupLink(BuildContext context, WidgetRef ref, Group group) async {
   if (kIsWeb) return copyGroupLink(context, ref, group.token);
-  await SharePlus.instance.share(ShareParams(text: groupLink(ref, group.token), subject: group.name));
+  final text = groupShareText(context.l10n, group, groupLink(ref, group.token));
+  await SharePlus.instance.share(ShareParams(text: text, subject: group.name));
 }
 
 /// Wraps [child] in a theme seeded from the group's color.

@@ -55,7 +55,7 @@ func TestGzip(t *testing.T) {
 		"assets/NOTICES":           {Data: big("license text\n")},
 		"icons/logo.png":           {Data: big("png")},
 		"small.js":                 {Data: []byte("tiny")},
-	}, true)
+	}, true, nil)
 
 	for path, want := range map[string]struct {
 		body []byte
@@ -113,7 +113,7 @@ func TestGzipETag(t *testing.T) {
 	h := serve(fstest.MapFS{
 		"index.html":   {Data: []byte("<html>app</html>")},
 		"main.dart.js": {Data: big("var a = 1;\n")},
-	}, true)
+	}, true, nil)
 	plain := get(h, "/main.dart.js", "").Header().Get("ETag")
 	gz := get(h, "/main.dart.js", "gzip").Header().Get("ETag")
 	if plain == "" || gz == "" || plain == gz {
@@ -136,7 +136,7 @@ func TestGzipRebuild(t *testing.T) {
 	must(t, os.WriteFile(filepath.Join(dir, "index.html"), []byte("<html>app</html>"), 0o644))
 	js := filepath.Join(dir, "main.dart.js")
 	must(t, os.WriteFile(js, big("old();\n"), 0o644))
-	h := Handler(dir)
+	h := Handler(dir, nil)
 	if got := gunzip(t, get(h, "/main.dart.js", "gzip").Body.Bytes()); !bytes.Equal(got, big("old();\n")) {
 		t.Fatal("first build: wrong body")
 	}
@@ -190,7 +190,7 @@ func TestBrotli(t *testing.T) {
 		// A copy older than the file is from an earlier build.
 		"stale.js":    {Data: big("new();\n"), ModTime: built},
 		"stale.js.br": {Data: []byte("old"), ModTime: built.Add(-time.Minute)},
-	}, true)
+	}, true, nil)
 
 	for path, want := range map[string]struct{ body, ct string }{
 		"/main.dart.js":   {"brotli js", "text/javascript; charset=utf-8"},

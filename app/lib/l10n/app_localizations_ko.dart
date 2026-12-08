@@ -22,6 +22,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get offlineBar => '오프라인입니다. 이 기기에 저장된 내용을 표시합니다. 새 지출과 결제는 다시 연결되면 업로드됩니다.';
 
   @override
+  String get getAppBar => 'Android 앱으로 더 빠르게 열고 홈 화면 위젯도 사용해 보세요.';
+
+  @override
+  String get getAppAction => '앱 받기';
+
+  @override
+  String get getAppDismiss => '닫기';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count개 항목이 업로드를 기다리고 있습니다.');
     return '$_temp0';
@@ -481,6 +490,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get groupShare => '링크 공유';
+
+  @override
+  String groupShareMessage(String group) {
+    return 'Balnana에서 $group에 참여하고 함께 비용을 나눠요.';
+  }
 
   @override
   String get groupSettings => '그룹 설정';

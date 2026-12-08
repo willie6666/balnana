@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -112,6 +113,10 @@ func (s *Server) apply(cfg *config.Config) {
 
 // conf is the configuration in force.
 func (s *Server) conf() *config.Config { return s.settings.Load().cfg }
+
+// PublicURL is the server's address as people reach it, from the current
+// settings, which an administrator can change while it runs.
+func (s *Server) PublicURL() *url.URL { return s.conf().PublicURL }
 
 // mailer sends email; nil when the server has none.
 func (s *Server) mailer() mail.Sender { return s.settings.Load().mail }

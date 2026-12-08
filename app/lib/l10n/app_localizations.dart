@@ -153,6 +153,24 @@ abstract class AppLocalizations {
   /// **'Offline. Showing what this device saved; new expenses and payments upload when you reconnect.'**
   String get offlineBar;
 
+  /// Bar shown on the web app in a browser on Android, from the official server, suggesting the Android app.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the Android app for quicker access and a home screen widget.'**
+  String get getAppBar;
+
+  /// Button in the get-the-app bar that opens the app's Google Play page.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the app'**
+  String get getAppAction;
+
+  /// Tooltip of the button that hides the get-the-app bar for good.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get getAppDismiss;
+
   /// Added to the offline banner: how many new expenses and payments made offline wait to be sent to the server.
   ///
   /// In en, this message translates to:
@@ -1022,6 +1040,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share link'**
   String get groupShare;
+
+  /// First line of the message shared through another app to invite people into a group; the group's link follows on its own line.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {group} on Balnana to split expenses together.'**
+  String groupShareMessage(String group);
 
   /// Label or control text for group settings in group creation, settings, or switching.
   ///

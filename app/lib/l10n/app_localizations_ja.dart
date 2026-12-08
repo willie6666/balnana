@@ -22,6 +22,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get offlineBar => 'オフラインです。このデバイスに保存された内容を表示しています。新しい支出と支払いは再接続するとアップロードされます。';
 
   @override
+  String get getAppBar => 'Android アプリなら、すばやく開けてホーム画面のウィジェットも使えます。';
+
+  @override
+  String get getAppAction => 'アプリを入手';
+
+  @override
+  String get getAppDismiss => '閉じる';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 件がアップロード待ちです。');
     return '$_temp0';
@@ -481,6 +490,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get groupShare => 'リンクを共有';
+
+  @override
+  String groupShareMessage(String group) {
+    return 'Balnana の$groupに参加して、一緒に割り勘しましょう。';
+  }
 
   @override
   String get groupSettings => 'グループ設定';

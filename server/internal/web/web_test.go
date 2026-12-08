@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,7 +16,7 @@ func TestSPAFallback(t *testing.T) {
 	must(t, os.WriteFile(filepath.Join(dir, "index.html"), []byte("<html>app</html>"), 0o644))
 	must(t, os.WriteFile(filepath.Join(dir, "main.dart.js"), []byte("js"), 0o644))
 	must(t, os.WriteFile(filepath.Join(dir, ".secret"), []byte("x"), 0o644))
-	h := Handler(dir)
+	h := Handler(dir, nil)
 
 	cases := []struct {
 		path   string
@@ -41,13 +42,16 @@ func TestSPAFallback(t *testing.T) {
 	}
 }
 
-// View-only links get a generic preview in chat apps; other pages get none.
-func TestViewPreview(t *testing.T) {
+// Every page gets a preview in chat apps, which never names the group. Group
+// links and invitations ask to join; view-only links say they are view only.
+func TestPreview(t *testing.T) {
 	dir := t.TempDir()
 	must(t, os.WriteFile(filepath.Join(dir, "index.html"), []byte("<html><head><title>Balnana</title>\n  <meta name=\"description\" content=\"The app\">\n</head></html>"), 0o644))
-	h := Handler(dir)
+	must(t, os.WriteFile(filepath.Join(dir, "preview.jpg"), []byte("jpg"), 0o644))
+	public, _ := url.Parse("https://split.example.com/balnana")
+	h := Handler(dir, func() *url.URL { return public })
 
-	get := func(path string) string {
+	get := func(h http.Handler, path string) string {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 		if rec.Code != http.StatusOK {
@@ -55,25 +59,50 @@ func TestViewPreview(t *testing.T) {
 		}
 		return rec.Body.String()
 	}
-	view := get("/v/abc123")
-	if !strings.Contains(view, `<meta property="og:title" content="A Balnana group, view only">`) ||
-		!strings.HasSuffix(view, "</head></html>") {
-		t.Errorf("view page: %s", view)
+	titles := map[string]string{
+		"/":                  "Balnana",
+		"/index.html":        "Balnana",
+		"/groups":            "Balnana",
+		"/g/abc123":          "Join a group on Balnana",
+		"/g/abc123/expenses": "Join a group on Balnana",
+		"/invite/abc123":     "Join a group on Balnana",
+		"/v/abc123":          "A Balnana group, view only",
+		"/view":              "Balnana",
 	}
-	// Its description takes the place of the app's.
-	if strings.Contains(view, "The app") || strings.Count(view, `name="description"`) != 1 {
-		t.Errorf("view page description: %s", view)
-	}
-	for _, path := range []string{"/", "/g/abc123", "/view"} {
-		if body := get(path); strings.Contains(body, "og:") {
-			t.Errorf("%s has a preview: %s", path, body)
+	for path, title := range titles {
+		body := get(h, path)
+		if !strings.Contains(body, `<meta property="og:title" content="`+title+`">`) ||
+			!strings.HasSuffix(body, "</head></html>") {
+			t.Errorf("%s: %s", path, body)
 		}
+		// Its description takes the place of the app's.
+		if strings.Contains(body, "The app") || strings.Count(body, `name="description"`) != 1 {
+			t.Errorf("%s description: %s", path, body)
+		}
+		if !strings.Contains(body, `<meta property="og:image" content="https://split.example.com/balnana/preview.jpg">`) ||
+			!strings.Contains(body, `content="summary_large_image"`) {
+			t.Errorf("%s image: %s", path, body)
+		}
+	}
+
+	// Without a picture in the build, or an address to give it, there is none.
+	must(t, os.Remove(filepath.Join(dir, "preview.jpg")))
+	for _, h := range []http.Handler{Handler(dir, func() *url.URL { return public }), Handler(dir, nil)} {
+		if body := get(h, "/g/abc123"); strings.Contains(body, "og:image") || !strings.Contains(body, `content="summary"`) {
+			t.Errorf("no picture: %s", body)
+		}
+	}
+
+	// A page without a head is served as it is.
+	must(t, os.WriteFile(filepath.Join(dir, "index.html"), []byte("<html>app</html>"), 0o644))
+	if body := get(Handler(dir, nil), "/g/abc123"); body != "<html>app</html>" {
+		t.Errorf("headless page: %s", body)
 	}
 }
 
 func TestNoBuild(t *testing.T) {
 	rec := httptest.NewRecorder()
-	Handler(t.TempDir()).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	Handler(t.TempDir(), nil).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status %d", rec.Code)
 	}
@@ -92,7 +121,7 @@ func TestEmbeddedETag(t *testing.T) {
 	h := serve(fstest.MapFS{
 		"index.html":   {Data: []byte("<html>app</html>")},
 		"main.dart.js": {Data: []byte("js")},
-	}, true)
+	}, true, nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/main.dart.js", nil))
 	tag := rec.Header().Get("ETag")
@@ -115,7 +144,7 @@ func TestRevalidate(t *testing.T) {
 	for _, name := range []string{"index.html", "push_sw.js", "push_strings.json", "main.dart.js"} {
 		must(t, os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o644))
 	}
-	h := Handler(dir)
+	h := Handler(dir, nil)
 	for path, want := range map[string]string{"/push_sw.js": "no-cache", "/push_strings.json": "no-cache", "/main.dart.js": "no-cache"} {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))

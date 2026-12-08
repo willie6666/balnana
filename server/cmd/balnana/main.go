@@ -105,7 +105,7 @@ func run() error {
 	}()
 	httpServer := &http.Server{
 		Addr:              cfg.Listen,
-		Handler:           api.NewHandler(srv, web.Handler(cfg.WebDir)),
+		Handler:           api.NewHandler(srv, web.Handler(cfg.WebDir, srv.PublicURL)),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 	}

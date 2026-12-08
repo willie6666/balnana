@@ -23,6 +23,15 @@ class AppLocalizationsAr extends AppLocalizations {
       'غير متصل. يُعرض ما حفظه هذا الجهاز؛ تُرفع المصروفات والمدفوعات الجديدة عند عودة الاتصال.';
 
   @override
+  String get getAppBar => 'احصل على تطبيق Android لفتح أسرع وأداة على الشاشة الرئيسية.';
+
+  @override
+  String get getAppAction => 'احصل على التطبيق';
+
+  @override
+  String get getAppDismiss => 'إغلاق';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -505,6 +514,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get groupShare => 'مشاركة الرابط';
+
+  @override
+  String groupShareMessage(String group) {
+    return 'انضم إلى $group على Balnana لتقسيم المصاريف معًا.';
+  }
 
   @override
   String get groupSettings => 'إعدادات المجموعة';

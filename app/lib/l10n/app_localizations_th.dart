@@ -23,6 +23,15 @@ class AppLocalizationsTh extends AppLocalizations {
       'ออฟไลน์ กำลังแสดงข้อมูลที่บันทึกในอุปกรณ์นี้ รายจ่ายและการชำระเงินใหม่จะอัปโหลดเมื่อเชื่อมต่ออีกครั้ง';
 
   @override
+  String get getAppBar => 'ติดตั้งแอป Android เพื่อเปิดได้เร็วขึ้นและใช้วิดเจ็ตบนหน้าจอหลัก';
+
+  @override
+  String get getAppAction => 'ติดตั้ง';
+
+  @override
+  String get getAppDismiss => 'ปิด';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'มี $count รายการรออัปโหลด');
     return '$_temp0';
@@ -487,6 +496,11 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get groupShare => 'แชร์ลิงก์';
+
+  @override
+  String groupShareMessage(String group) {
+    return 'เข้าร่วม $group ใน Balnana เพื่อหารค่าใช้จ่ายด้วยกัน';
+  }
 
   @override
   String get groupSettings => 'การตั้งค่ากลุ่ม';

@@ -23,6 +23,15 @@ class AppLocalizationsPt extends AppLocalizations {
       'Offline. Mostrando o que este dispositivo salvou; novas despesas e pagamentos serão enviados ao reconectar.';
 
   @override
+  String get getAppBar => 'Instale o app Android para abrir mais rápido e ter um widget na tela inicial.';
+
+  @override
+  String get getAppAction => 'Instalar';
+
+  @override
+  String get getAppDismiss => 'Fechar';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -500,6 +509,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get groupShare => 'Compartilhar link';
+
+  @override
+  String groupShareMessage(String group) {
+    return 'Entre em $group no Balnana para dividir as despesas juntos.';
+  }
 
   @override
   String get groupSettings => 'Configurações do grupo';

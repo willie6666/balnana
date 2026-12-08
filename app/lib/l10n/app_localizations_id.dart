@@ -23,6 +23,15 @@ class AppLocalizationsId extends AppLocalizations {
       'Offline. Menampilkan yang disimpan perangkat ini; pengeluaran dan pembayaran baru diunggah saat tersambung kembali.';
 
   @override
+  String get getAppBar => 'Pasang aplikasi Android untuk akses lebih cepat dan widget layar utama.';
+
+  @override
+  String get getAppAction => 'Pasang';
+
+  @override
+  String get getAppDismiss => 'Tutup';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count item menunggu diunggah.');
     return '$_temp0';
@@ -492,6 +501,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get groupShare => 'Bagikan tautan';
+
+  @override
+  String groupShareMessage(String group) {
+    return 'Gabung ke $group di Balnana untuk membagi pengeluaran bersama.';
+  }
 
   @override
   String get groupSettings => 'Setelan grup';

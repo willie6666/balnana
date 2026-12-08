@@ -23,6 +23,15 @@ class AppLocalizationsVi extends AppLocalizations {
       'Ngoại tuyến. Đang hiển thị dữ liệu đã lưu trên thiết bị này; khoản chi và thanh toán mới sẽ tải lên khi kết nối lại.';
 
   @override
+  String get getAppBar => 'Tải ứng dụng Android để mở nhanh hơn và dùng tiện ích trên màn hình chính.';
+
+  @override
+  String get getAppAction => 'Tải ứng dụng';
+
+  @override
+  String get getAppDismiss => 'Đóng';
+
+  @override
   String offlinePending(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count mục đang chờ tải lên.');
     return '$_temp0';
@@ -489,6 +498,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get groupShare => 'Chia sẻ liên kết';
+
+  @override
+  String groupShareMessage(String group) {
+    return 'Tham gia $group trên Balnana để cùng chia chi phí.';
+  }
 
   @override
   String get groupSettings => 'Cài đặt nhóm';
