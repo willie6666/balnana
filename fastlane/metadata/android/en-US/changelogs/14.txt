@@ -1,0 +1,1 @@
+Sharing a group now sends a short invitation with the group's name along with its link. Group links pasted into a chat now show a picture and a short description.
